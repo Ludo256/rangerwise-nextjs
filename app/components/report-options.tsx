@@ -9,7 +9,7 @@ import { translations, type Locale } from "@/src/lib/translations";
 import { useLocale } from "./locale-provider";
 
 const initialState: TrailOptionActionState = { status: "idle" };
-const inputClass = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
+const inputClass = "rounded-lg border border-stone-400 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 const buttonClass = "rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60";
 
 function Feedback({ state }: { state: TrailOptionActionState }) {
@@ -88,7 +88,7 @@ function OptionForm({
           <button type="submit" className={buttonClass} disabled={pending}>
             {pending ? text.saving : option ? text.reportOptionSave : text.reportOptionAdd}
           </button>
-          <button type="button" className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium" onClick={onCancel}>
+          <button type="button" className="rounded-lg border border-stone-400 px-4 py-2 text-sm font-medium" onClick={onCancel}>
             {text.cancel}
           </button>
         </div>
@@ -129,7 +129,7 @@ function OptionRow({
         </div>
         {(canUpdate || canDelete) && (
           <div className="flex items-center gap-2">
-            {canUpdate && <button type="button" className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-50" onClick={() => setEditing(!editing)}>
+            {canUpdate && <button type="button" className="rounded-lg border border-stone-400 px-3 py-1.5 text-sm font-medium hover:bg-stone-50" onClick={() => setEditing(!editing)}>
               {editing ? text.cancel : text.reportOptionEdit}
             </button>}
             {canDelete && <form
@@ -256,7 +256,7 @@ export function ReportOptions({
           <input type="checkbox" name="missing" value="1" defaultChecked={missingTranslations} />
           {text.filterMissingTranslations}
         </label>
-        <button type="submit" className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold hover:bg-stone-50">{text.search}</button>
+        <button type="submit" className="rounded-lg border border-stone-400 px-4 py-2 text-sm font-semibold hover:bg-stone-50">{text.search}</button>
       </form>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
@@ -285,11 +285,11 @@ export function ReportOptions({
       {pageCount > 1 && (
         <nav aria-label={text.reportOptionPagination} className="mt-5 flex items-center justify-between border-t border-stone-200 pt-4">
           {page > 1 ? (
-            <Link className="rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium" href={optionsHref(tenantId, selectedType, query, missingTranslations, page - 1)}>{text.previous}</Link>
+            <Link className="rounded-lg border border-stone-400 px-3 py-2 text-sm font-medium" href={optionsHref(tenantId, selectedType, query, missingTranslations, page - 1)}>{text.previous}</Link>
           ) : <span />}
           <span aria-live="polite" className="text-sm text-stone-600">{pageLabel}</span>
           {page < pageCount ? (
-            <Link className="rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium" href={optionsHref(tenantId, selectedType, query, missingTranslations, page + 1)}>{text.next}</Link>
+            <Link className="rounded-lg border border-stone-400 px-3 py-2 text-sm font-medium" href={optionsHref(tenantId, selectedType, query, missingTranslations, page + 1)}>{text.next}</Link>
           ) : <span />}
         </nav>
       )}

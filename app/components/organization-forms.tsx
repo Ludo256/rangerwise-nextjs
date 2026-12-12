@@ -12,7 +12,7 @@ import { canGrantPermissions, type Permissions } from "@/src/lib/role-permission
 import { LocalTimestamp } from "./local-timestamp";
 
 const initialState: OrganizationActionState = { status: "idle" };
-const inputClass = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
+const inputClass = "rounded-lg border border-stone-400 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 const buttonClass = "rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60";
 
 function feedbackMessages(text: (typeof translations)[Locale]) {
@@ -195,7 +195,7 @@ function RevokeInvitationForm({ tenantId, invitationId, email, onRevoked }: { te
         <input type="hidden" name="tenantId" value={tenantId} />
         <input type="hidden" name="invitationId" value={invitationId} />
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium disabled:opacity-60" onClick={() => setOpen(false)} disabled={pending}>{text.cancel}</button>
+          <button type="button" className="rounded-lg border border-stone-400 px-3 py-2 text-sm font-medium disabled:opacity-60" onClick={() => setOpen(false)} disabled={pending}>{text.cancel}</button>
           <button type="submit" className="rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-800 hover:bg-red-50 disabled:opacity-60" disabled={pending}>{pending ? text.saving : text.revokeInvitation}</button>
         </div>
         {state.status !== "success" && <Feedback state={state} />}
@@ -223,7 +223,7 @@ export function RemoveMemberForm({ tenantId, userId, name }: { tenantId: string;
           <input type="hidden" name="tenantId" value={tenantId} />
           <input type="hidden" name="userId" value={userId} />
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium disabled:opacity-60" onClick={() => setOpen(false)} disabled={pending}>{text.cancel}</button>
+            <button type="button" className="rounded-lg border border-stone-400 px-3 py-2 text-sm font-medium disabled:opacity-60" onClick={() => setOpen(false)} disabled={pending}>{text.cancel}</button>
             <button type="submit" className="rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-800 hover:bg-red-50 disabled:opacity-60" disabled={pending}>{pending ? text.saving : text.removeMember}</button>
           </div>
           {state.status !== "success" && <Feedback state={state} />}

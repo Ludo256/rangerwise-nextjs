@@ -9,9 +9,9 @@ import type { Display, DisplayActionState, DisplayField } from "@/src/services/d
 import type { Trail } from "@/src/services/trails/trails";
 
 const initialState: DisplayActionState = { status: "idle" };
-const inputClass = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
+const inputClass = "rounded-lg border border-stone-400 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 const buttonClass = "rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-60";
-const smallButtonClass = "rounded-lg border border-stone-300 px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-40";
+const smallButtonClass = "rounded-lg border border-stone-400 px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-40";
 
 function trailName(trail: Trail, locale: Locale) {
   return trail[locale] || trail[locale === "en" ? "fr" : "en"] || "—";

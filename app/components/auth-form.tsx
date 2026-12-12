@@ -8,7 +8,7 @@ import { translations } from "@/src/lib/translations";
 import { useLocale } from "./locale-provider";
 
 const inputClassName =
-  "mt-2 block w-full rounded-lg border border-stone-300 bg-white px-4 py-3 text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20";
+  "mt-2 block w-full rounded-lg border border-stone-400 bg-white px-4 py-3 text-stone-900 transition placeholder:text-stone-500 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();

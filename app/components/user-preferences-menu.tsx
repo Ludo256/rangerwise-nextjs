@@ -25,10 +25,10 @@ export function UserPreferencesMenu({ userName }: { userName?: string }) {
   }
 
   return (
-    <details className="relative">
+    <details className="relative min-w-0 max-w-full">
       <summary
         aria-label={userName ? `${text.preferences}: ${userName}` : undefined}
-        className="flex cursor-pointer list-none items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 [&::-webkit-details-marker]:hidden"
+        className="flex max-w-full cursor-pointer list-none items-center gap-2 rounded-lg border border-stone-400 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 [&::-webkit-details-marker]:hidden"
       >
         <svg
           aria-hidden="true"
@@ -38,14 +38,14 @@ export function UserPreferencesMenu({ userName }: { userName?: string }) {
           strokeWidth="1.7"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-5 w-5"
+          className="h-5 w-5 shrink-0 text-emerald-800"
         >
           <circle cx="12" cy="8" r="3" />
           <path d="M5 20a7 7 0 0 1 14 0M19 4v4M17 6h4" />
         </svg>
-        <span>{userName ?? text.preferences}</span>
+        <span className="min-w-0 max-w-36 truncate sm:max-w-48">{userName ?? text.preferences}</span>
       </summary>
-      <div className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-stone-200 bg-white p-4 shadow-lg">
+      <div className="absolute right-0 z-20 mt-2 w-64 max-w-[calc(100vw-2.5rem)] rounded-xl border border-stone-200 bg-white p-4 shadow-lg">
         <label
           htmlFor="display-language"
           className="block text-sm font-semibold text-stone-800"

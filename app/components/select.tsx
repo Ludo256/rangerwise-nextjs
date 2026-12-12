@@ -60,7 +60,7 @@ export function Select({
           ref={triggerRef}
           id={id}
           aria-label={ariaLabel}
-          className={`flex min-w-0 items-center justify-between gap-3 rounded-lg border border-stone-300 bg-white px-3 py-2 text-left text-sm text-stone-900 transition hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60 ${className}`}
+          className={`flex min-w-0 items-center justify-between gap-3 rounded-lg border border-stone-400 bg-white px-3 py-2 text-left text-sm text-stone-900 transition hover:border-stone-600 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60 ${className}`}
         >
           <span className="min-w-0 flex-1 truncate"><SelectPrimitive.Value /></span>
           <SelectPrimitive.Icon>

@@ -24,3 +24,10 @@ agreed domain model and implementation status, and `docs/authentication.md` for
 authentication, organization access, and authorization requirements. Keep
 relevant documentation in `docs/` aligned with implementation changes. Do not
 edit `README.md` unless the user explicitly asks you to.
+
+## Frontend visual identity
+
+Before creating or changing frontend visuals, read and follow the
+[RangerWise Visual Identity Guide](docs/visual-identity.md). Reuse the shared
+brand assets and existing UI patterns, and update the guide when the visual
+identity intentionally changes.

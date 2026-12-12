@@ -10,7 +10,7 @@ import { useLocale } from "./locale-provider";
 import { InvitationDetails, useInvitationDetails } from "./invitation-details";
 
 const initialState: OrganizationActionState = { status: "idle" };
-const inputClass = "mt-2 block w-full rounded-lg border border-stone-300 bg-white px-4 py-3 text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
+const inputClass = "mt-2 block w-full rounded-lg border border-stone-400 bg-white px-4 py-3 text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 const buttonClass = "mt-4 rounded-lg bg-emerald-800 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60";
 
 function Feedback({ state }: { state: OrganizationActionState }) {
@@ -113,7 +113,7 @@ export function AcceptInvitationForm() {
       </label>
       {value && /(?:#invite=)?[A-Za-z0-9_-]{43}$/.test(value) && <InvitationDetails details={details} />}
       <button type="submit" className={buttonClass} disabled={pending || declining || state.status === "success" || declineState.status === "success" || Boolean(details && details.status !== "pending")}>{pending ? text.saving : text.acceptInvitation}</button>
-      <button type="submit" formAction={declineAction} className="ml-3 mt-4 rounded-lg border border-stone-300 px-5 py-3 text-sm font-semibold disabled:opacity-60" disabled={pending || declining || state.status === "success" || declineState.status === "success" || Boolean(details && details.status !== "pending")}>{declining ? text.saving : text.declineInvitation}</button>
+      <button type="submit" formAction={declineAction} className="ml-3 mt-4 rounded-lg border border-stone-400 px-5 py-3 text-sm font-semibold disabled:opacity-60" disabled={pending || declining || state.status === "success" || declineState.status === "success" || Boolean(details && details.status !== "pending")}>{declining ? text.saving : text.declineInvitation}</button>
       <Feedback state={state} />
       {declineState.status === "success" ? <p role="status" className="mt-3 text-sm text-emerald-800">{text.invitationDeclined}</p> : <Feedback state={declineState} />}
     </form>

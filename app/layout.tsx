@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Trails",
-  description: "Trail information for your community.",
+  title: "RangerWise",
+  description: "Connected park information for teams and visitors.",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

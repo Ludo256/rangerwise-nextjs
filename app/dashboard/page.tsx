@@ -22,8 +22,10 @@ import type { TrailOptionSelection } from "@/src/services/trails/trail-options";
 import { getTrailConditionUpdateData } from "@/src/services/trails/trail-condition-updates";
 import { getDisplays } from "@/src/services/displays/displays";
 import { DisplayModule } from "../components/display-forms";
+import { OrganizationSwitcher } from "../components/organization-switcher";
+import { Brand } from "../components/brand";
 
-export const metadata: Metadata = { title: "Dashboard | Trails" };
+export const metadata: Metadata = { title: "Dashboard | RangerWise" };
 
 const modules: {
   id: string;
@@ -118,14 +120,6 @@ function ModuleIcon({ children, className }: { children: ReactNode; className?: 
 type OrganizationSection = "members" | "languages" | "roles";
 type TrailSection = "trails" | "conditions-reports" | "report-options";
 
-function organizationHref(
-  tenantId: string,
-  section: string,
-) {
-  const params = new URLSearchParams({ module: "organization", organization: tenantId, section });
-  return `/dashboard?${params}`;
-}
-
 function OrganizationSectionLink({
   tenantId,
   section,
@@ -176,6 +170,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
     missing: missingParam,
     page: pageParam,
     trail: trailParam,
+    switchOrganization: switchOrganizationParam,
   } = await searchParams;
   const legacyTrailSection = moduleId === "conditions-reports" ? "conditions-reports"
     : moduleId === "organization" && sectionParam === "report-options" ? "report-options" : undefined;
@@ -253,9 +248,35 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
     moduleId === "timeline" || moduleId === "organization" || moduleId === "access-points" || moduleId === "roads" ||
     (moduleId === "trails" && (["trails", "conditions-reports", "report-options"] as const).some(canReadTrailSection)) ||
     (requiredReadPermissions[moduleId]?.every((permission) => permissions?.[permission]) ?? false);
+  if (switchOrganizationParam !== undefined) {
+    if (switchOrganizationParam !== "1" || !organizationView.selected) notFound();
+    const targetModule = canReadModule(selectedModule.id) ? selectedModule.id : "organization";
+    const params = new URLSearchParams({ module: targetModule, organization: organizationView.selected.id });
+    if (targetModule === "trails") {
+      const targetSection = canReadTrailSection(trailSection)
+        ? trailSection
+        : (["trails", "conditions-reports", "report-options"] as const).find(canReadTrailSection);
+      if (targetSection) params.set("section", targetSection);
+      if (targetSection === "report-options") {
+        const targetType = permissions?.[optionType === "status" ? "trail_statuses_read" : "trail_condition_tags_read"]
+          ? optionType : permissions?.trail_statuses_read ? "status" : "condition";
+        params.set("optionType", targetType);
+        if (typeof optionQueryParam === "string" && optionQueryParam) params.set("q", optionQueryParam);
+        if (missingParam === "1") params.set("missing", "1");
+        if (pageNumber > 1) params.set("page", String(pageNumber));
+      }
+    } else if (targetModule === "organization") {
+      const allowedSection = selectedModule.id === "organization" &&
+        (organizationSection === "members" ||
+          (organizationSection === "roles" && permissions?.roles_manage) ||
+          (organizationSection === "languages" && organizationView.selected.isOwner));
+      params.set("section", allowedSection ? organizationSection : "members");
+    }
+    redirect(`/dashboard?${params}`);
+  }
   if (moduleId === undefined && !canReadModule(selectedModule.id)) {
     const fallback = modules.find((module) => module.id !== selectedModule.id && canReadModule(module.id));
-    if (fallback) redirect(`/dashboard?module=${fallback.id}`);
+    if (fallback) redirect(`/dashboard?${new URLSearchParams({ module: fallback.id, ...(organizationView.selected ? { organization: organizationView.selected.id } : {}) })}`);
   }
   if (!canReadModule(selectedModule.id)) notFound();
   if (selectedModule.id === "trails" && !canReadTrailSection(trailSection)) {
@@ -297,15 +318,38 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
   if (trailConditionReportData?.invalidSelection) notFound();
   if (trailConditionReportData?.accessDenied) notFound();
   const visibleModules = modules.filter((module) => canReadModule(module.id));
+  const selectedModuleId = selectedModule.id;
+  function switchOrganizationHref(id: string) {
+    const params = new URLSearchParams({ module: selectedModuleId, organization: id, switchOrganization: "1" });
+    if (selectedModuleId === "trails") {
+      params.set("section", trailSection);
+      if (trailOptionSelection) {
+        params.set("optionType", trailOptionSelection.type);
+        if (trailOptionSelection.query) params.set("q", trailOptionSelection.query);
+        if (trailOptionSelection.missingTranslations) params.set("missing", "1");
+        if (trailOptionSelection.page > 1) params.set("page", String(trailOptionSelection.page));
+      }
+    } else if (selectedModuleId === "organization") {
+      params.set("section", organizationSection);
+    }
+    return `/dashboard?${params}`;
+  }
 
   return (
     <div className="flex flex-1 flex-col bg-stone-50 text-stone-900">
-      <header className="border-b border-stone-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-8">
-          <span className="text-sm font-bold uppercase tracking-[0.2em] text-emerald-800">
-            {text.brand}
-          </span>
-          <UserPreferencesMenu userName={session.user.name} />
+      <header className="border-b border-stone-200 bg-white shadow-sm shadow-emerald-950/5">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 sm:px-8">
+          <Brand />
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            {organizationView.selected && <OrganizationSwitcher
+              organizations={organizationView.organizations}
+              selected={organizationView.selected}
+              label={text.park}
+              switchLabel={text.switchPark}
+              hrefForOrganization={switchOrganizationHref}
+            />}
+            <UserPreferencesMenu userName={session.user.name} />
+          </div>
         </div>
       </header>
       <div className="flex flex-1 flex-col sm:flex-row">
@@ -324,13 +368,13 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                       ...(organizationView.selected ? { organization: organizationView.selected.id } : {}),
                     })}`}
                     aria-current={selected ? "page" : undefined}
-                    className="nav-rail-link group flex min-h-18 flex-col items-center gap-1 rounded-xl px-1 py-1 text-center text-[11px] leading-tight font-medium text-stone-600 transition hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:min-h-20 sm:text-xs"
+                    className="nav-rail-link group flex min-h-18 flex-col items-center gap-1 rounded-xl px-1 py-1 text-center text-[11px] leading-tight font-medium text-stone-600 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:min-h-20 sm:text-xs"
                   >
                     <span
                       className={`nav-rail-pill flex h-8 w-14 items-center justify-center rounded-full transition ${
                         selected
                           ? "bg-emerald-100 text-emerald-900"
-                          : "text-stone-600 group-hover:bg-stone-200"
+                          : "text-stone-600 group-hover:bg-emerald-100"
                       }`}
                     >
                       <ModuleIcon className="nav-rail-icon h-6 w-6">{module.icon}</ModuleIcon>
@@ -344,27 +388,11 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
             })}
           </NavRailList>
         </nav>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12 sm:px-10 sm:py-16">
+        <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-5 py-8 sm:px-10 sm:py-12">
           {organizationView && selectedModule.id === "trails" ? (
             <section aria-labelledby="module-heading">
               <h1 id="module-heading" className="text-2xl font-semibold tracking-tight">{text.trails}</h1>
-              {organizationView.organizations.length > 1 && <nav aria-label={text.selectOrganization} className="mt-4 flex flex-wrap gap-2">
-                {organizationView.organizations.map((organization) => {
-                  const params = new URLSearchParams({ module: "trails", organization: organization.id, section: trailSection });
-                  if (trailOptionSelection) {
-                    params.set("optionType", trailOptionSelection.type);
-                    if (trailOptionSelection.query) params.set("q", trailOptionSelection.query);
-                    if (trailOptionSelection.missingTranslations) params.set("missing", "1");
-                    if (trailOptionSelection.page > 1) params.set("page", String(trailOptionSelection.page));
-                  }
-                  return <Link key={organization.id}
-                    href={`/dashboard?${params}`}
-                    aria-current={organization.id === organizationView.selected?.id ? "page" : undefined}
-                    className={`rounded-lg border px-3 py-2 text-sm ${organization.id === organizationView.selected?.id ? "border-emerald-700 bg-emerald-50 font-semibold" : "border-stone-300 bg-white"}`}>{organization.name}</Link>;
-                })}
-              </nav>}
               {organizationView.selected ? <>
-                <h3 className="mt-5 text-xl font-semibold">{organizationView.selected.name}</h3>
                 <nav aria-label={text.trailSections} className="mt-5 flex flex-wrap gap-2 border-b border-stone-200 pb-3">
                   {([
                     ["trails", text.trails],
@@ -388,6 +416,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                   data={trailConditionReportData}
                 />}
                 {trailSection === "report-options" && <ReportOptions
+                  key={organizationView.selected.id}
                   tenantId={organizationView.selected.id}
                   languages={organizationView.selected.languages}
                   options={organizationView.selected.trailOptions}
@@ -413,21 +442,8 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                 {organizationSection === "members" ? text.members
                   : organizationSection === "roles" ? text.roles : text.requiredLanguages}
               </h1>
-              {organizationView.organizations.length > 1 && (
-                <nav aria-label={text.selectOrganization} className="mt-4 flex flex-wrap gap-2">
-                  {organizationView.organizations.map((organization) => (
-                    <Link key={organization.id}
-                      href={organizationHref(organization.id, organizationSection)}
-                      aria-current={organization.id === organizationView.selected?.id ? "page" : undefined}
-                      className={`rounded-lg border px-3 py-2 text-sm ${organization.id === organizationView.selected?.id ? "border-emerald-700 bg-emerald-50 font-semibold" : "border-stone-300 bg-white"}`}>
-                      {organization.name}
-                    </Link>
-                  ))}
-                </nav>
-              )}
               {organizationView.selected ? (
                 <>
-                  <h3 className="mt-5 text-xl font-semibold">{organizationView.selected.name}</h3>
                   <nav aria-label={text.organizationSections} className="mt-5 flex flex-wrap gap-2 border-b border-stone-200 pb-3">
                     <OrganizationSectionLink tenantId={organizationView.selected.id} section="members" current={organizationSection} label={text.members} />
                     {organizationView.selected.permissions.roles_manage &&
@@ -484,20 +500,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
           ) : organizationView && selectedModule.id === "displays" ? (
             <section aria-labelledby="module-heading">
               <h1 id="module-heading" className="text-2xl font-semibold tracking-tight">{text.displays}</h1>
-              {organizationView.organizations.length > 1 && (
-                <nav aria-label={text.selectOrganization} className="mt-4 flex flex-wrap gap-2">
-                  {organizationView.organizations.map((organization) => (
-                    <Link key={organization.id}
-                      href={`/dashboard?module=displays&organization=${organization.id}`}
-                      aria-current={organization.id === organizationView.selected?.id ? "page" : undefined}
-                      className={`rounded-lg border px-3 py-2 text-sm ${organization.id === organizationView.selected?.id ? "border-emerald-700 bg-emerald-50 font-semibold" : "border-stone-300 bg-white"}`}>
-                      {organization.name}
-                    </Link>
-                  ))}
-                </nav>
-              )}
               {organizationView.selected ? <>
-                <h3 className="mt-5 text-xl font-semibold">{organizationView.selected.name}</h3>
                 <DisplayModule key={organizationView.selected.id} tenantId={organizationView.selected.id} languages={organizationView.selected.languages}
                   displays={displays} trails={trails}
                   canCreate={organizationView.selected.permissions.displays_create && organizationView.selected.permissions.trails_read}

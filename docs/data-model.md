@@ -5,7 +5,7 @@ are not yet implemented. Verify the implementation against the schema and tests.
 
 ## Purpose and tenancy
 
-The application helps organizations that maintain and operate trail networks
+RangerWise helps organizations that maintain and operate trail networks
 communicate trail conditions to the public. Each organization is a tenant with
 its own trails, staff, trail statuses, and trail conditions. Only staff may update trail
 conditions; anyone may access information exposed publicly.

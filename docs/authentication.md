@@ -110,6 +110,13 @@ opens User preferences and sign-out. Users can change their display language
 between English and French. The preference is saved to their account and
 applies across the app; English is used until a preference is saved.
 Preference changes are captured by the data audit log.
+The dashboard navigation bar identifies the selected park (organization/tenant)
+and lets members with multiple organizations switch between them. The selected
+park is carried between dashboard modules in the URL. Switching keeps the
+current module, section, and report-option filters when permitted; if access
+differs, it selects an available section or the Organization members page.
+Trail selections do not carry across parks. Direct URLs still enforce the
+selected organization's permissions.
 The homepage also links signed-in users to the dashboard. Timeline, Access
 points, and Roads are placeholder views; they do not yet manage data. Displays lets members with `displays_read` view display
 configuration and members with the display write permissions add, edit and
@@ -120,7 +127,7 @@ trails by parent, with details for one selected trail at a time. Archiving also
 archives descendants. Active public trails have a public page that shows only their
 current trail condition report; archived and private trails are never exposed. In
 Organization,
-members can select among their organizations and view their members, roles,
+members can view their members, roles,
 and required languages. Owners can manage custom roles, members and assignments.
 These capabilities can also be granted separately to custom roles.
 The `roles_assign` permission lets

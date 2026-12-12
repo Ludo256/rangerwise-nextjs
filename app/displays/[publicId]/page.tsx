@@ -5,6 +5,7 @@ import { getPublicDisplay } from "@/src/services/displays/displays";
 import { getSession } from "@/src/lib/auth-guard";
 import { isLocale, translations, type Locale } from "@/src/lib/translations";
 import { LocalTimestamp } from "../../components/local-timestamp";
+import { Brand } from "../../components/brand";
 
 export default function PublicDisplayPage({ params, searchParams }: PageProps<"/displays/[publicId]">) {
   return (
@@ -59,6 +60,7 @@ async function PublicDisplay({ params, searchParams }: {
   return (
     <main className="min-h-screen bg-stone-50 px-5 py-12 text-stone-900">
       <div className="mx-auto max-w-5xl">
+        <div className="mb-6"><Brand /></div>
         <h1 className="text-3xl font-semibold tracking-tight">{localized(display.nameEn, display.nameFr)}</h1>
         {display.trails.length === 0 ? (
           <p className="mt-6 text-stone-600">{noTrails}</p>

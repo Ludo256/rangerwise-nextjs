@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getPublicTrailConditionUpdate } from "@/src/services/trails/trail-condition-updates";
 import { LocalTimestamp } from "../../components/local-timestamp";
+import { Brand } from "../../components/brand";
 
 export default function PublicTrailPage({ params }: PageProps<"/trails/[trailId]">) {
   return (
@@ -29,7 +30,9 @@ async function PublicTrail({ params }: { params: Promise<{ trailId: string }> })
 
   return (
     <main className="min-h-screen bg-stone-50 px-5 py-12 text-stone-900">
-      <article className="mx-auto max-w-2xl rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-6"><Brand /></div>
+        <article className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800">{labels.title}</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">{localized(report.trailEn, report.trailFr)}</h1>
         {report.effectiveAt ? (
@@ -55,7 +58,8 @@ async function PublicTrail({ params }: { params: Promise<{ trailId: string }> })
             )}
           </>
         ) : <p className="mt-6 text-stone-600">{labels.noReport}</p>}
-      </article>
+        </article>
+      </div>
     </main>
   );
 }

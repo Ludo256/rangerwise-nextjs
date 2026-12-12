@@ -9,7 +9,7 @@ import type { RoleActionState } from "@/src/services/roles";
 import type { CustomRole } from "@/src/services/organizations";
 
 const initialState: RoleActionState = { status: "idle" };
-const inputClass = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900";
+const inputClass = "rounded-lg border border-stone-400 bg-white px-3 py-2 text-sm text-stone-900";
 const buttonClass = "rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-60";
 
 function permissionLabels(text: (typeof translations)[Locale]) {
@@ -160,7 +160,7 @@ function RoleForm({ tenantId, languages, role, ownRole, onCancel, onCreated }: {
       </fieldset>
       <div className="flex flex-wrap gap-2">
         <button type="submit" className={buttonClass} disabled={pending}>{pending ? text.saving : text.roleSave}</button>
-        {!role && <button type="button" className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium" onClick={onCancel}>{text.cancel}</button>}
+        {!role && <button type="button" className="rounded-lg border border-stone-400 px-4 py-2 text-sm font-medium" onClick={onCancel}>{text.cancel}</button>}
       </div>
     </form>
     <Feedback state={state} />

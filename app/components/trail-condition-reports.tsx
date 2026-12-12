@@ -16,7 +16,7 @@ import { translations, type Locale } from "@/src/lib/translations";
 import { useLocale } from "./locale-provider";
 
 const initialState: TrailConditionUpdateActionState = { status: "idle" };
-const inputClass = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
+const inputClass = "rounded-lg border border-stone-400 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 const buttonClass = "rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60";
 
 function labelFor(value: Pick<TrailOptionLabel, "en" | "fr">, locale: Locale) {

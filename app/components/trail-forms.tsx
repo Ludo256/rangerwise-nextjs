@@ -9,7 +9,7 @@ import type { Trail, TrailActionState } from "@/src/services/trails/trails";
 import type { TrailDifficulty } from "@/src/db/schema/trails/trails";
 
 const initialState: TrailActionState = { status: "idle" };
-const inputClass = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
+const inputClass = "rounded-lg border border-stone-400 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 const buttonClass = "rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-60";
 const difficulties: TrailDifficulty[] = ["easy", "moderate", "hard", "very_hard", "extreme"];
 

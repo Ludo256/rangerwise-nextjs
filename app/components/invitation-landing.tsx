@@ -6,6 +6,7 @@ import { authClient } from "@/src/lib/auth-client";
 import { translations } from "@/src/lib/translations";
 import { useLocale } from "./locale-provider";
 import { InvitationDetails, useInvitationDetails } from "./invitation-details";
+import { Brand } from "./brand";
 
 export function InvitationLanding() {
   const text = translations[useLocale()];
@@ -14,20 +15,23 @@ export function InvitationLanding() {
   const details = useInvitationDetails(token);
   return (
     <main className="flex flex-1 items-center justify-center bg-stone-50 px-5 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-2xl font-semibold">{text.invitationReady}</h1>
-        {token ? <InvitationDetails details={details} /> : <p className="mt-3 text-sm text-stone-600">{text.invitationInvalid}</p>}
-        {details?.status === "pending" && <p className="mt-3 text-sm text-stone-600">{text.invitationReadyDescription}</p>}
-        {error ? <p role="alert" className="mt-4 text-sm text-red-800">{text.sessionError}</p> : isPending ? <p className="mt-4 text-sm">{text.checkingSession}</p> : details?.status === "pending" && (
-          <div className="mt-6 flex flex-wrap gap-3">
-            {session ? <Link className="rounded-lg bg-emerald-800 px-4 py-3 text-sm font-semibold text-white" href="/onboarding">{text.invitationContinue}</Link> : (
-              <>
-                <Link className="rounded-lg bg-emerald-800 px-4 py-3 text-sm font-semibold text-white" href="/signup">{text.createAccount}</Link>
-                <Link className="rounded-lg border border-stone-300 px-4 py-3 text-sm font-semibold" href="/login">{text.signIn}</Link>
-              </>
-            )}
-          </div>
-        )}
+      <div className="w-full max-w-md">
+        <Link href="/" className="inline-flex rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700"><Brand /></Link>
+        <div className="mt-8 rounded-2xl border border-stone-200 bg-white p-6 shadow-lg shadow-emerald-950/5 sm:p-8">
+          <h1 className="text-2xl font-semibold">{text.invitationReady}</h1>
+          {token ? <InvitationDetails details={details} /> : <p className="mt-3 text-sm text-stone-600">{text.invitationInvalid}</p>}
+          {details?.status === "pending" && <p className="mt-3 text-sm text-stone-600">{text.invitationReadyDescription}</p>}
+          {error ? <p role="alert" className="mt-4 text-sm text-red-800">{text.sessionError}</p> : isPending ? <p className="mt-4 text-sm">{text.checkingSession}</p> : details?.status === "pending" && (
+            <div className="mt-6 flex flex-wrap gap-3">
+              {session ? <Link className="rounded-lg bg-emerald-800 px-4 py-3 text-sm font-semibold text-white" href="/onboarding">{text.invitationContinue}</Link> : (
+                <>
+                  <Link className="rounded-lg bg-emerald-800 px-4 py-3 text-sm font-semibold text-white" href="/signup">{text.createAccount}</Link>
+                  <Link className="rounded-lg border border-stone-400 px-4 py-3 text-sm font-semibold" href="/login">{text.signIn}</Link>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </main>
   );

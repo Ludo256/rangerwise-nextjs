@@ -109,8 +109,69 @@ describe("dashboard modules", () => {
     const view = await mocks.getOrganizationView();
     view.organizations.push({ id: "other", name: "Other" });
     render(await dashboard({ module: "trails", section: "report-options", optionType: "status", q: "open", missing: "1", page: "2" }));
-    expect(screen.getByRole("link", { name: "Other" })).toHaveAttribute(
-      "href", "/dashboard?module=trails&organization=other&section=report-options&optionType=status&q=open&missing=1&page=2",
+    const switcher = within(screen.getByRole("banner")).getByRole("navigation", { name: "Switch park", hidden: true });
+    expect(within(switcher).getByRole("link", { name: "Other", hidden: true })).toHaveAttribute(
+      "href", "/dashboard?module=trails&organization=other&switchOrganization=1&section=report-options&optionType=status&q=open&missing=1&page=2",
     );
+  });
+
+  test.each(["trails", "organization", "displays", "roads", "timeline"])("shows the park switcher on %s", async (module) => {
+    const view = await mocks.getOrganizationView();
+    view.organizations.push({ id: "other", name: "Other" });
+    mocks.getTrails.mockResolvedValue({ status: "success", trails: [] });
+    render(await dashboard({ module }));
+    const header = within(screen.getByRole("banner"));
+    expect(header.getByText("Park")).toBeInTheDocument();
+    expect(header.getByLabelText("Switch park: Tenant")).toHaveTextContent("Tenant");
+    expect(within(screen.getByRole("main")).queryByText("Tenant")).not.toBeInTheDocument();
+  });
+
+  test("shows a single park without a switcher", async () => {
+    render(await dashboard({ module: "roads" }));
+    const header = within(screen.getByRole("banner"));
+    expect(header.getByText("Tenant")).toBeInTheDocument();
+    expect(header.queryByLabelText("Switch park: Tenant")).not.toBeInTheDocument();
+  });
+
+  test("switching parks removes a selected trail and retains the report section", async () => {
+    const view = await mocks.getOrganizationView();
+    view.organizations.push({ id: "other", name: "Other" });
+    render(await dashboard({ module: "trails", section: "conditions-reports", trail: "00000000-0000-0000-0000-000000000001" }));
+    expect(screen.getByRole("link", { name: "Other", hidden: true })).toHaveAttribute(
+      "href", "/dashboard?module=trails&organization=other&switchOrganization=1&section=conditions-reports",
+    );
+    view.selected.id = "other";
+    await expect(dashboard({ module: "trails", organization: "other", switchOrganization: "1", section: "conditions-reports" }))
+      .rejects.toThrow("redirect:/dashboard?module=trails&organization=other&section=conditions-reports");
+  });
+
+  test("switching to a park with fewer permissions selects an accessible section", async () => {
+    setPermissions(["trail_statuses_read"]);
+    await expect(dashboard({ module: "trails", organization: "tenant", switchOrganization: "1", section: "conditions-reports" }))
+      .rejects.toThrow("redirect:/dashboard?module=trails&organization=tenant&section=report-options&optionType=status");
+    await expect(dashboard({ module: "trails", organization: "tenant", switchOrganization: "1", section: "report-options", optionType: "condition", q: "wet" }))
+      .rejects.toThrow("redirect:/dashboard?module=trails&organization=tenant&section=report-options&optionType=status&q=wet");
+    await expect(dashboard({ module: "displays", organization: "tenant", switchOrganization: "1" }))
+      .rejects.toThrow("redirect:/dashboard?module=organization&organization=tenant&section=members");
+    await expect(dashboard({ module: "organization", organization: "tenant", switchOrganization: "1", section: "languages" }))
+      .rejects.toThrow("redirect:/dashboard?module=organization&organization=tenant&section=members");
+  });
+
+  test("switching preserves permitted report option filters", async () => {
+    await expect(dashboard({
+      module: "trails", organization: "tenant", switchOrganization: "1",
+      section: "report-options", optionType: "status", q: "open", missing: "1", page: "2",
+    })).rejects.toThrow("redirect:/dashboard?module=trails&organization=tenant&section=report-options&optionType=status&q=open&missing=1&page=2");
+  });
+
+  test("a default-module fallback keeps the selected park", async () => {
+    setPermissions([]);
+    await expect(dashboard({ organization: "tenant" }))
+      .rejects.toThrow("redirect:/dashboard?module=access-points&organization=tenant");
+  });
+
+  test("rejects a switch to an organization outside the user's memberships", async () => {
+    mocks.getOrganizationView.mockResolvedValue({ invalidSelection: true, organizations: [], selected: null });
+    await expect(dashboard({ module: "roads", organization: "other", switchOrganization: "1" })).rejects.toThrow("not found");
   });
 });

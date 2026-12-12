@@ -5,6 +5,7 @@ import { getCurrentDisplayLanguage } from "@/src/lib/user-preferences";
 import { translations } from "@/src/lib/translations";
 import { UserPreferencesMenu } from "../components/user-preferences-menu";
 import { AcceptInvitationForm, CreateOrganizationForm } from "../components/onboarding-forms";
+import { Brand } from "../components/brand";
 
 async function Onboarding() {
   const session = await getSession();
@@ -13,12 +14,12 @@ async function Onboarding() {
   return (
     <main className="flex-1 bg-stone-50 px-5 py-10 text-stone-900">
       <div className="mx-auto max-w-3xl">
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-sm font-bold uppercase tracking-[0.2em] text-emerald-800">{text.brand}</span>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <Brand />
           <UserPreferencesMenu />
         </div>
-        <h1 className="mt-10 text-3xl font-semibold">{text.onboardingTitle}</h1>
-        <p className="mt-2 text-stone-600">{text.onboardingDescription}</p>
+        <h1 className="mt-10 text-3xl font-semibold tracking-tight">{text.onboardingTitle}</h1>
+        <p className="mt-2 max-w-2xl leading-7 text-stone-600">{text.onboardingDescription}</p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           <CreateOrganizationForm />
           <AcceptInvitationForm />

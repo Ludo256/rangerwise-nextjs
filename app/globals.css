@@ -1,8 +1,34 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f8fbf3;
+  --foreground: #1c3027;
+  color-scheme: light;
+}
+
+@theme {
+  --color-emerald-50: #f1f8f2;
+  --color-emerald-100: #dcefe1;
+  --color-emerald-200: #c3e7c4;
+  --color-emerald-300: #83c9ad;
+  --color-emerald-400: #65ad8b;
+  --color-emerald-500: #397b5e;
+  --color-emerald-600: #2c6e51;
+  --color-emerald-700: #256047;
+  --color-emerald-800: #174c39;
+  --color-emerald-900: #103d2f;
+  --color-emerald-950: #0b2f24;
+  --color-stone-50: #f8fbf3;
+  --color-stone-100: #f0f3ed;
+  --color-stone-200: #dce5dc;
+  --color-stone-300: #bdcbc0;
+  --color-stone-400: #7e8e82;
+  --color-stone-500: #637269;
+  --color-stone-600: #4d6055;
+  --color-stone-700: #3a4d42;
+  --color-stone-800: #273d32;
+  --color-stone-900: #1c3027;
+  --color-stone-950: #12251c;
 }
 
 @theme inline {
@@ -12,20 +38,27 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
-/* Navigation rail: cursor-following glow and hover motion */
+@layer base {
+  :where(button, a, input, select, textarea, summary):focus-visible {
+    outline: 2px solid #256047;
+    outline-offset: 2px;
+  }
+
+  :where(input[type="checkbox"], input[type="radio"]) {
+    accent-color: #174c39;
+  }
+
+  :where(button:not(:disabled), summary) {
+    cursor: pointer;
+  }
+}
+
 .nav-rail {
   position: relative;
   isolation: isolate;
@@ -40,7 +73,7 @@ body {
   z-index: -1;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(120px circle at var(--rail-x) var(--rail-y), rgb(16 185 129 / 0.16), transparent 70%);
+  background: radial-gradient(120px circle at var(--rail-x) var(--rail-y), rgb(131 201 173 / 0.2), transparent 70%);
   transition: opacity 300ms ease;
 }
 
@@ -70,7 +103,7 @@ body {
 
 .nav-rail-link:hover .nav-rail-label {
   transform: translateY(1px);
-  color: var(--color-emerald-900, #064e3b);
+  color: var(--color-emerald-900, #103d2f);
 }
 
 .nav-rail-link:active .nav-rail-pill {
