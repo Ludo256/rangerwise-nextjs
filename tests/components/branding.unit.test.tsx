@@ -41,20 +41,17 @@ describe("RangerWise branding", () => {
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
   });
 
-  test.each(["en", "fr"] as const)("uses the brand on authentication pages in %s", (locale) => {
-    render(<LocaleProvider locale={locale}><AuthPage mode="login" /></LocaleProvider>);
+  test.each([
+    ["en", "login"], ["en", "signup"], ["fr", "login"], ["fr", "signup"],
+  ] as const)("shows the larger brand and operations card in %s on %s", (locale, mode) => {
+    render(<LocaleProvider locale={locale}><AuthPage mode={mode} /></LocaleProvider>);
     expect(screen.getByRole("link", { name: "RangerWise" })).toHaveAttribute("href", "/");
-    expect(screen.getByText(translations[locale].loginDescription)).toHaveTextContent("RangerWise");
-    expect(screen.queryByText(translations[locale].homeIllustrationDescription)).not.toBeInTheDocument();
-  });
-
-  test.each(["en", "fr"] as const)("shows the nature-led illustration on sign-up in %s", (locale) => {
-    render(<LocaleProvider locale={locale}><AuthPage mode="signup" /></LocaleProvider>);
     const text = translations[locale];
-    expect(screen.getByRole("heading", { name: text.signupTitle })).toBeInTheDocument();
-    expect(screen.getByText(text.signupDescription)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "RangerWise" }).querySelector("svg")).toHaveClass("h-14", "w-14");
+    expect(screen.getByRole("heading", { name: mode === "login" ? text.loginTitle : text.signupTitle })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: text.homeIllustrationCaption })).toBeInTheDocument();
-    expect(screen.getByText(text.homeIllustrationDescription)).toBeInTheDocument();
+    expect(screen.getByText(text.authIllustrationDescription)).toBeInTheDocument();
+    expect(screen.getByTestId("park-operations-illustration")).toHaveAttribute("aria-hidden", "true");
   });
 
   test("keeps the approved landing headline in both languages", () => {

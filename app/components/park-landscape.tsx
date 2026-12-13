@@ -2,14 +2,16 @@
 
 import { translations } from "@/src/lib/translations";
 import { useLocale } from "./locale-provider";
+import { ParkOperationsIllustration } from "./park-operations-illustration";
 
-export function ParkLandscape() {
+export function ParkLandscape({ variant = "landscape" }: { variant?: "landscape" | "operations" }) {
   const text = translations[useLocale()];
 
   return (
     <section aria-labelledby="park-landscape-heading" className="overflow-hidden rounded-[2rem] border border-emerald-200 bg-white p-3 shadow-xl shadow-emerald-950/5 sm:p-4">
       <div className="overflow-hidden rounded-[1.4rem] bg-emerald-100">
-        <svg aria-hidden="true" viewBox="0 0 640 440" className="block h-auto w-full">
+        {variant === "operations" ? <ParkOperationsIllustration /> :
+          <svg aria-hidden="true" viewBox="0 0 640 440" className="block h-auto w-full">
           <path className="fill-emerald-100" d="M0 0h640v440H0z" />
           <circle className="fill-stone-50" cx="479" cy="106" r="44" />
           <path className="fill-emerald-200" d="M0 238C91 169 156 156 243 194c78 34 134 26 204-16 68-40 127-47 193-19v281H0z" />
@@ -32,14 +34,18 @@ export function ParkLandscape() {
             <path d="M112 103c6-5 12-5 18 0m0 0c6-5 12-5 18 0" />
             <path d="M159 124c4-3 8-3 12 0m0 0c4-3 8-3 12 0" />
           </g>
-        </svg>
+        </svg>}
       </div>
       <div className="px-3 pb-4 pt-6 sm:px-5 sm:pb-5">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-800">{text.homeIllustrationLabel}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-800">
+          {variant === "operations" ? text.authIllustrationLabel : text.homeIllustrationLabel}
+        </p>
         <h2 id="park-landscape-heading" className="mt-2 text-2xl font-semibold leading-snug tracking-tight text-stone-900">
           {text.homeIllustrationCaption}
         </h2>
-        <p className="mt-2 max-w-md text-sm leading-6 text-stone-600">{text.homeIllustrationDescription}</p>
+        <p className="mt-2 max-w-md text-sm leading-6 text-stone-600">
+          {variant === "operations" ? text.authIllustrationDescription : text.homeIllustrationDescription}
+        </p>
       </div>
     </section>
   );

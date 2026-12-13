@@ -119,9 +119,30 @@ body {
   to { transform: scale(1); }
 }
 
+.illustration-map,
+.illustration-person,
+.illustration-sign {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: illustration-breathe 4s ease-in-out infinite;
+}
+
+@keyframes illustration-node-pulse {
+  0%, 100% { opacity: 0.75; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+@keyframes illustration-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nav-rail-link *,
-  .nav-rail::before {
+  .nav-rail::before,
+  .illustration-map,
+  .illustration-person,
+  .illustration-sign {
     transition: none !important;
     animation: none !important;
     transform: none !important;

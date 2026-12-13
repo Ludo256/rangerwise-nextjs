@@ -13,13 +13,13 @@ export function AuthPage({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <main className="flex flex-1 items-center justify-center bg-stone-50 px-5 py-12 text-stone-900">
-      <div className={`grid w-full items-center gap-10 ${isSignup ? "max-w-6xl lg:grid-cols-2 lg:gap-20" : "max-w-md"}`}>
+      <div className="grid w-full max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-20">
         <div className="w-full max-w-md">
           <Link
             href="/"
             className="inline-flex rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700"
           >
-            <Brand />
+            <Brand size="large" />
           </Link>
           <div className="mt-8 rounded-2xl border border-stone-200 bg-white p-6 shadow-lg shadow-emerald-950/5 sm:p-8">
             <h1 className="text-3xl font-semibold tracking-tight">
@@ -31,7 +31,7 @@ export function AuthPage({ mode }: { mode: "login" | "signup" }) {
             <AuthForm mode={mode} />
           </div>
         </div>
-        {isSignup && <ParkLandscape />}
+        <ParkLandscape variant="operations" />
       </div>
     </main>
   );

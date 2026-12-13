@@ -36,7 +36,8 @@ with the capital `R` and `W` preserved in both English and French.
   geometry and colors must stay in sync with the shared component. Preserve the
   `80 × 80` viewBox, aspect ratio, and transparent surroundings.
 - The default UI lockup uses a 40 × 40 CSS-pixel badge and the existing
-  wordmark size. Allow breathing room around the badge; do not crop, stretch,
+  wordmark size. Authentication pages use the larger 56 × 56 badge and
+  proportionally larger wordmark. Allow breathing room around the badge; do not crop, stretch,
   rotate, add effects to, or rearrange its elements.
 - Use the approved lockup on light backgrounds with adequate contrast. No
   reversed, monochrome, or smaller-size variant has been approved; do not
