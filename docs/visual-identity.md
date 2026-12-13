@@ -1,5 +1,8 @@
 # RangerWise Visual Identity Guide
 
+**Status:** Approved visual identity and accessibility guidance. See
+[the documentation guide](./index.md) for the full documentation map.
+
 This guide is the reference for people and AI agents creating or changing
 RangerWise frontend visuals. Apply it alongside existing component patterns
 and accessibility requirements; do not treat it as permission to change

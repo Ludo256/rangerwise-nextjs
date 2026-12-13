@@ -1,32 +1,64 @@
-# Test architecture
+# Architecture
 
-Tests are organized by the boundary they exercise:
+**Status:** Describes the current application structure and the intended
+integration point for a future MCP surface. See [the documentation guide](./index.md)
+for related topics.
 
-- **Unit:** individual functions, validation, authorization decisions, or
-  components in isolation, using test doubles for dependencies.
+## Application layers
+
+```text
+UI → Server Actions ─┐
+HTTP clients → API ──┼→ Services → PostgreSQL
+MCP clients → MCP ───┘
+```
+
+- **Server Actions**, **HTTP Route Handlers**, and the planned **MCP adapter**
+  are separate entry points. Each handles interface-specific input and
+  responses, resolves caller identity (including anonymous access where
+  allowed), and passes explicit actor context to services. Actions are not
+  HTTP endpoints.
+- **Services** contain shared domain operations used by these entry points.
+  They validate domain input, authorize operations, and perform transactional
+  reads and writes without depending on adapter-specific request/response APIs.
+  Adapters must call services rather than each other, and must not duplicate
+  domain rules.
+- **PostgreSQL** is accessed by services through the database layer
+  (`getDb`/Drizzle and SQL). Database constraints, policies, and triggers
+  enforce persistence invariants and provide defense in depth. The schema
+  definitions are in `src/db/schema/`; database-specific behavior is also
+  maintained in the SQL baseline.
+
+MCP is planned, not implemented. Its authentication and protocol-specific
+details remain to be decided; MCP tools should call the same services and
+authorization rules as the other adapters.
+
+## Module organization
+
+Organize domain code by module across the repository rather than collecting
+everything into files grouped only by technical layer. For example, trail
+services, schema, actions, and tests live in their respective trail module
+folders (`src/services/trails/`, `src/db/schema/trails/`,
+`app/actions/trails/`, and `tests/trails/`). Displays follow the same pattern.
+Use corresponding module folders for access points, roads, and other asset
+types as those domains are implemented. Keep genuinely shared infrastructure
+and cross-domain code in shared locations.
+
+## Testing architecture
+
+Test at the boundary that owns the behavior:
+
+- **Unit:** isolated functions, validation, authorization decisions, or UI.
 - **Database:** PostgreSQL queries, transactions, constraints, triggers, and
-  row-level security against a real disposable database.
-- **Integration:** interactions between application components, such as a
-  Server Action and its service; real infrastructure may be used where useful.
-- **API:** HTTP contracts for exposed endpoints, including authentication,
-  authorization, and validation. Server Actions are not REST endpoints.
-- **E2E:** complete user workflows through the running application, normally
-  using a browser.
+  row-level security against a disposable database.
+- **Integration:** interactions across application components or services.
+- **API:** HTTP contracts through Route Handlers; mocked Route Handler tests
+  are unit tests.
+- **E2E:** complete user workflows through the running application.
 
-Database and API tests are kinds of integration tests, but are separated for
-their setup and execution needs. Authorization and validation should be tested
-at each boundary that enforces them, not only in unit tests.
-
-Under `tests/`, mirror the domain folders in `src/db/schema/` when practical:
-`trails`, `displays`, and `access-points`. Trail metadata, statuses, condition
-options, and condition updates belong to `trails`. Shared or cross-domain
-tests and fixtures may live outside a domain folder. Name Vitest tests with
-`.unit.test.ts`, `.database.test.ts`, `.integration.test.ts`, `.api.test.ts`,
-or `.e2e.test.ts` (or `.spec` instead of `.test`). Prefer a separate test file per schema module (for example
-`trail-conditions` and `trail-statuses`), with test cases and assertions visible
-in those files. Share fixtures, setup, and utilities where useful; a shared
-contract suite can complement entity-specific tests when appropriate.
-API and E2E tests run in separate Vitest projects and are excluded from the unit
-project. Route-handler tests with mocked dependencies remain unit tests; API
-tests exercise the HTTP contract across application boundaries. See
-[development.md](./development.md) for commands and isolation requirements.
+Database and API tests are integration tests with distinct setup needs.
+Exercise authorization and validation at every enforcing boundary. Place tests
+under the matching domain folder in `tests/` when practical; keep shared
+fixtures and cross-domain tests in shared locations. Vitest test suffixes are
+`.unit`, `.database`, `.integration`, `.api`, or `.e2e` before `.test` or
+`.spec`. Database tests must use a dedicated disposable PostgreSQL database.
+See [development.md](./development.md) for test commands and setup.
