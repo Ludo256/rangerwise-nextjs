@@ -14,7 +14,7 @@ import {
 } from "@/src/services/organizations";
 import { isLocale } from "@/src/lib/translations";
 import { changeCustomRole, type RoleActionState } from "@/src/services/roles";
-import { isPermission, permissionKeys, type Permissions } from "@/src/lib/role-permissions";
+import { isPermissions, permissionKeys } from "@/src/lib/role-permissions";
 
 export async function updateOrganization(
   _previous: OrganizationActionState,
@@ -101,10 +101,10 @@ export async function updateCustomRole(_previous: RoleActionState, formData: For
     if (kind === "roleSave") {
       const en = formData.get("en");
       const fr = formData.get("fr");
-      const chosen = formData.getAll("permissions");
       if (typeof en !== "string" || typeof fr !== "string" ||
-          !chosen.every((item): item is string => typeof item === "string" && isPermission(item))) return { status: "invalid" };
-      const permissions = Object.fromEntries(permissionKeys.map((key) => [key, chosen.includes(key)])) as Permissions;
+          permissionKeys.some((key) => formData.getAll(key).length !== 1)) return { status: "invalid" };
+      const permissions = Object.fromEntries(permissionKeys.map((key) => [key, formData.get(key)]));
+      if (!isPermissions(permissions)) return { status: "invalid" };
       result = await changeCustomRole(session.user.id, { kind: "save", tenantId, id, en, fr, permissions });
     } else if (kind === "roleDelete" && typeof id === "string") {
       result = await changeCustomRole(session.user.id, { kind: "delete", tenantId, id });

@@ -77,10 +77,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail observ
   });
 
   test("enforces public permission delegation and immutable observations", async () => {
-    await fixture.db`update roles set public_permissions_manage = true where id = ${fixture.customRoleId}`;
+    await fixture.db`update roles set public_permissions_manage = 'any' where id = ${fixture.customRoleId}`;
     expect(await setPublicReportPermissions("member", fixture.tenantId, { create: true, read: false }))
       .toEqual({ status: "forbidden" });
-    await fixture.db`update roles set trail_reports_create = true where id = ${fixture.customRoleId}`;
+    await fixture.db`update roles set trail_reports_create = 'any' where id = ${fixture.customRoleId}`;
     expect(await setPublicReportPermissions("member", fixture.tenantId, { create: true, read: false }))
       .toEqual({ status: "success" });
     const [report] = await fixture.db`select id from trail_reports where tenant_id = ${fixture.tenantId} limit 1`;
@@ -90,11 +90,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail observ
 
   test("member write permissions imply read access when public access is disabled", async () => {
     expect(await setPublicReportPermissions("owner", fixture.tenantId, { create: false, read: false })).toEqual({ status: "success" });
-    await fixture.db`update roles set trail_reports_create = false, trail_reports_read = true
+    await fixture.db`update roles set trail_reports_create = 'none', trail_reports_read = 'any'
       where id = ${fixture.customRoleId}`;
     expect((await listTrailReports("member", fixture.tenantId, trailId)).status).toBe("success");
     expect(await createTrailReport("member", fixture.tenantId, trailId, "No permission", observedAt)).toEqual({ status: "forbidden" });
-    await fixture.db`update roles set trail_reports_create = true, trail_reports_read = false
+    await fixture.db`update roles set trail_reports_create = 'any', trail_reports_read = 'none'
       where id = ${fixture.customRoleId}`;
     expect((await listTrailReports("member", fixture.tenantId, trailId)).status).toBe("success");
     expect((await createTrailReport("member", fixture.tenantId, trailId, "Allowed", observedAt)).status).toBe("success");

@@ -83,7 +83,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail metada
         expect(await response.json()).toEqual({ status: "forbidden" });
       }
     }
-    await fixture.db`update roles set trails_read = false, trails_create = false, trails_update = false, trails_delete = false
+    await fixture.db`update roles set trails_read = 'none', trails_create = 'none', trails_update = 'none', trails_delete = 'none'
       where id = ${fixture.customRoleId}`;
     mocks.getSession.mockResolvedValue({ user: { id: "member" } });
     const memberQuery = `?tenantId=${fixture.tenantId}`;
@@ -132,17 +132,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail metada
     expect(await getTrails("outsider", fixture.tenantId)).toEqual({ status: "forbidden" });
     expect(await getTrails("member", fixture.tenantId)).toEqual({ status: "forbidden" });
     expect(await changeTrail("member", input())).toEqual({ status: "forbidden" });
-    await fixture.db`update roles set trails_read = true where id = ${fixture.customRoleId}`;
+    await fixture.db`update roles set trails_read = 'any' where id = ${fixture.customRoleId}`;
     expect((await getTrails("member", fixture.tenantId)).status).toBe("success");
     expect(await changeTrail("member", { ...input(), id })).toEqual({ status: "forbidden" });
-    await fixture.db`update roles set trails_read = false, trails_create = true where id = ${fixture.customRoleId}`;
+    await fixture.db`update roles set trails_read = 'none', trails_create = 'any' where id = ${fixture.customRoleId}`;
     expect((await getTrails("member", fixture.tenantId)).status).toBe("success");
     expect((await changeTrail("member", input())).status).toBe("success");
     expect(await changeTrail("member", { kind: "archive", tenantId: fixture.tenantId, id })).toEqual({ status: "forbidden" });
-    await fixture.db`update roles set trails_create = false, trails_update = true where id = ${fixture.customRoleId}`;
+    await fixture.db`update roles set trails_create = 'none', trails_update = 'any' where id = ${fixture.customRoleId}`;
     expect(await changeTrail("member", { ...input(), id })).toEqual({ status: "success" });
     expect(await changeTrail("member", input())).toEqual({ status: "forbidden" });
-    await fixture.db`update roles set trails_update = false, trails_delete = true where id = ${fixture.customRoleId}`;
+    await fixture.db`update roles set trails_update = 'none', trails_delete = 'any' where id = ${fixture.customRoleId}`;
     expect(await changeTrail("member", { kind: "archive", tenantId: fixture.tenantId, id })).toEqual({ status: "success" });
     expect(await changeTrail("owner", { ...input(), tenantId: fixture.otherTenantId })).toEqual({ status: "forbidden" });
   });

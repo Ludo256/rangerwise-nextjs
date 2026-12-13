@@ -33,7 +33,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail report
     const id = randomUUID();
     await fixture.asActor("", (tx) => tx`insert into trail_reports (id, tenant_id, trail_id, text, observed_at)
       values (${id}, ${fixture.tenant}, ${trailId}, 'Snow', now())`);
-    await fixture.db`update roles set trail_reports_mark_unreliable = true where id = ${fixture.customRole}`;
+    await fixture.db`update roles set trail_reports_read = 'any', trail_reports_moderate = 'any'
+      where id = ${fixture.customRole}`;
     expect(await fixture.asActor("member", (tx) => tx`select id from trail_reports where id = ${id}`)).toHaveLength(1);
     const [marked] = await fixture.asActor("member", (tx) =>
       tx`select set_trail_report_reliability(${fixture.tenant}::uuid, ${id}::uuid, true) as changed`);

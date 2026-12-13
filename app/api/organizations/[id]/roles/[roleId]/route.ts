@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/src/lib/auth-guard";
-import { isPermission, permissionKeys, type Permissions } from "@/src/lib/role-permissions";
+import { isPermissions } from "@/src/lib/role-permissions";
 import { changeCustomRole } from "@/src/services/roles";
 
 type RouteContext = { params: Promise<{ id: string; roleId: string }> };
@@ -29,15 +29,12 @@ export async function PUT(request: Request, context: RouteContext) {
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) return response({ status: "invalid" }, 400);
     const input = body as Record<string, unknown>;
-    if (typeof input.en !== "string" || typeof input.fr !== "string" ||
-        !Array.isArray(input.permissions) || !input.permissions.every((permission) => typeof permission === "string" && isPermission(permission))) {
+    if (typeof input.en !== "string" || typeof input.fr !== "string" || !isPermissions(input.permissions)) {
       return response({ status: "invalid" }, 400);
     }
-    const chosenPermissions = input.permissions as string[];
-    const permissions = Object.fromEntries(permissionKeys.map((key) => [key, chosenPermissions.includes(key)])) as Permissions;
     const result = await changeCustomRole(session.user.id, {
       kind: "save", tenantId: id.toLowerCase(), id: roleId.toLowerCase(),
-      en: input.en, fr: input.fr, permissions,
+      en: input.en, fr: input.fr, permissions: input.permissions,
     });
     switch (result.status) {
       case "success":

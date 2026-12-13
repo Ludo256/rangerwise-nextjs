@@ -75,7 +75,8 @@ export const scheduledActions = pgTable.withRLS(
     index("scheduled_actions_author_id_idx").on(table.tenantId, table.authorId),
     pgPolicy("scheduled_actions_select", {
       for: "select",
-      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can(${table.tenantId}, 'trail_condition_updates_read')`,
+      using: sql`${tenantMembershipPolicy(table.tenantId)}
+        AND organization_can_record(${table.tenantId}, 'trail_condition_updates_read', ${table.authorId})`,
     }),
     pgPolicy("scheduled_actions_insert", {
       for: "insert",
@@ -86,14 +87,14 @@ export const scheduledActions = pgTable.withRLS(
     }),
     pgPolicy("scheduled_actions_update", {
       for: "update",
-      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can(${table.tenantId}, 'trail_condition_updates_update')
+      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can_record(${table.tenantId}, 'trail_condition_updates_update', ${table.authorId})
         AND ${table.appliedAt} IS NULL AND ${table.effectiveAt} > now()`,
-      withCheck: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can(${table.tenantId}, 'trail_condition_updates_update')
+      withCheck: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can_record(${table.tenantId}, 'trail_condition_updates_update', ${table.authorId})
         AND ${table.appliedAt} IS NULL AND ${table.effectiveAt} > now()`,
     }),
     pgPolicy("scheduled_actions_delete", {
       for: "delete",
-      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can(${table.tenantId}, 'trail_condition_updates_delete')
+      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can_record(${table.tenantId}, 'trail_condition_updates_delete', ${table.authorId})
         AND ${table.appliedAt} IS NULL AND ${table.effectiveAt} > now()`,
     }),
   ],
@@ -133,7 +134,10 @@ export const scheduledActionTags = pgTable.withRLS(
     ),
     pgPolicy("scheduled_action_tags_select", {
       for: "select",
-      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can(${table.tenantId}, 'trail_condition_updates_read')`,
+      using: sql`${tenantMembershipPolicy(table.tenantId)} AND EXISTS (
+        SELECT 1 FROM scheduled_actions a WHERE a.tenant_id = ${table.tenantId}
+          AND a.id = ${table.actionId}
+          AND organization_can_record(a.tenant_id, 'trail_condition_updates_read', a.author_id))`,
     }),
     pgPolicy("scheduled_action_tags_insert", {
       for: "insert",
@@ -143,7 +147,9 @@ export const scheduledActionTags = pgTable.withRLS(
             AND a.id = ${table.actionId}
             AND a.author_id = nullif(current_setting('app.user_id', true), '')
             AND a.created_at = transaction_timestamp()))
-        OR (organization_can(${table.tenantId}, 'trail_condition_updates_update') AND
+        OR (EXISTS (SELECT 1 FROM scheduled_actions a WHERE a.tenant_id = ${table.tenantId}
+          AND a.id = ${table.actionId}
+          AND organization_can_record(a.tenant_id, 'trail_condition_updates_update', a.author_id)) AND
           EXISTS (SELECT 1 FROM scheduled_actions a WHERE a.tenant_id = ${table.tenantId}
             AND a.id = ${table.actionId} AND a.applied_at IS NULL AND a.effective_at > now()
             )
@@ -152,7 +158,10 @@ export const scheduledActionTags = pgTable.withRLS(
     }),
     pgPolicy("scheduled_action_tags_delete", {
       for: "delete",
-      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can(${table.tenantId}, 'trail_condition_updates_update')
+      using: sql`${tenantMembershipPolicy(table.tenantId)} AND EXISTS (
+        SELECT 1 FROM scheduled_actions a WHERE a.tenant_id = ${table.tenantId}
+          AND a.id = ${table.actionId}
+          AND organization_can_record(a.tenant_id, 'trail_condition_updates_update', a.author_id))
         AND EXISTS (SELECT 1 FROM scheduled_actions a WHERE a.tenant_id = ${table.tenantId}
           AND a.id = ${table.actionId} AND a.applied_at IS NULL AND a.effective_at > now())`,
     }),

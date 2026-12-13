@@ -67,7 +67,8 @@ export const trailConditionUpdates = pgTable.withRLS(
     index("trail_condition_updates_author_id_idx").on(table.tenantId, table.authorId),
     pgPolicy("trail_condition_updates_select", {
       for: "select",
-      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can(${table.tenantId}, 'trail_condition_updates_read')`,
+      using: sql`${tenantMembershipPolicy(table.tenantId)}
+        AND organization_can_record(${table.tenantId}, 'trail_condition_updates_read', ${table.authorId})`,
     }),
     pgPolicy("trail_condition_updates_insert", {
       for: "insert",
@@ -80,16 +81,16 @@ export const trailConditionUpdates = pgTable.withRLS(
     }),
     pgPolicy("trail_condition_updates_update", {
       for: "update",
-      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can(${table.tenantId}, 'trail_condition_updates_update')
+      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can_record(${table.tenantId}, 'trail_condition_updates_update', ${table.authorId})
         AND EXISTS (SELECT 1 FROM scheduled_actions a WHERE a.tenant_id = ${table.tenantId}
           AND a.id = ${table.actionId} AND a.applied_at IS NULL AND a.effective_at > now())`,
-      withCheck: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can(${table.tenantId}, 'trail_condition_updates_update')
+      withCheck: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can_record(${table.tenantId}, 'trail_condition_updates_update', ${table.authorId})
         AND EXISTS (SELECT 1 FROM scheduled_actions a WHERE a.tenant_id = ${table.tenantId}
           AND a.id = ${table.actionId} AND a.applied_at IS NULL AND a.effective_at > now())`,
     }),
     pgPolicy("trail_condition_updates_delete", {
       for: "delete",
-      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can(${table.tenantId}, 'trail_condition_updates_delete')
+      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can_record(${table.tenantId}, 'trail_condition_updates_delete', ${table.authorId})
         AND EXISTS (SELECT 1 FROM scheduled_actions a WHERE a.tenant_id = ${table.tenantId}
           AND a.id = ${table.actionId} AND a.applied_at IS NULL AND a.effective_at > now())`,
     }),
@@ -125,7 +126,10 @@ export const trailConditionUpdateTags = pgTable.withRLS(
     ),
     pgPolicy("trail_condition_update_tags_select", {
       for: "select",
-      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can(${table.tenantId}, 'trail_condition_updates_read')`,
+      using: sql`${tenantMembershipPolicy(table.tenantId)} AND EXISTS (
+        SELECT 1 FROM trail_condition_updates r WHERE r.tenant_id = ${table.tenantId}
+          AND r.id = ${table.conditionUpdateId}
+          AND organization_can_record(r.tenant_id, 'trail_condition_updates_read', r.author_id))`,
     }),
     pgPolicy("trail_condition_update_tags_insert", {
       for: "insert",
@@ -136,7 +140,9 @@ export const trailConditionUpdateTags = pgTable.withRLS(
             WHERE r.tenant_id = ${table.tenantId} AND r.id = ${table.conditionUpdateId}
             AND r.author_id = nullif(current_setting('app.user_id', true), '')
             AND r.created_at = transaction_timestamp() AND a.created_at = transaction_timestamp()))
-        OR (organization_can(${table.tenantId}, 'trail_condition_updates_update') AND
+        OR (EXISTS (SELECT 1 FROM trail_condition_updates r WHERE r.tenant_id = ${table.tenantId}
+          AND r.id = ${table.conditionUpdateId}
+          AND organization_can_record(r.tenant_id, 'trail_condition_updates_update', r.author_id)) AND
           EXISTS (SELECT 1 FROM trail_condition_updates r JOIN scheduled_actions a
             ON a.tenant_id = r.tenant_id AND a.id = r.action_id
             WHERE r.tenant_id = ${table.tenantId} AND r.id = ${table.conditionUpdateId}
@@ -145,7 +151,10 @@ export const trailConditionUpdateTags = pgTable.withRLS(
     }),
     pgPolicy("trail_condition_update_tags_delete", {
       for: "delete",
-      using: sql`${tenantMembershipPolicy(table.tenantId)} AND organization_can(${table.tenantId}, 'trail_condition_updates_update')
+      using: sql`${tenantMembershipPolicy(table.tenantId)} AND EXISTS (
+        SELECT 1 FROM trail_condition_updates r WHERE r.tenant_id = ${table.tenantId}
+          AND r.id = ${table.conditionUpdateId}
+          AND organization_can_record(r.tenant_id, 'trail_condition_updates_update', r.author_id))
         AND EXISTS (SELECT 1 FROM trail_condition_updates r JOIN scheduled_actions a
           ON a.tenant_id = r.tenant_id AND a.id = r.action_id
           WHERE r.tenant_id = ${table.tenantId} AND r.id = ${table.conditionUpdateId}

@@ -280,7 +280,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail update
     expect(await empty.json()).toEqual({ trails: [] });
     const missing = randomUUID();
     expect((await request(`${root}/${missing}${query}`, { headers: { cookie: memberCookie } })).status).toBe(404);
-    await db`update roles set trails_read = false where tenant_id = ${tenantId} and name is null`;
+    await db`update roles set trails_read = 'none' where tenant_id = ${tenantId} and name is null`;
     try {
       for (const path of [root + query, `${root}/${missing}${query}`]) {
         const denied = await request(path, { headers: { cookie: memberCookie } });
@@ -288,7 +288,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail update
         expect(await denied.json()).toEqual({ status: "forbidden" });
       }
     } finally {
-      await db`update roles set trails_read = true where tenant_id = ${tenantId} and name is null`;
+      await db`update roles set trails_read = 'any' where tenant_id = ${tenantId} and name is null`;
     }
     expect((await request(root, write("POST", body, memberCookie))).status).toBe(403);
     expect((await request(root, write("POST", { ...body, difficulty: "unknown" }))).status).toBe(400);

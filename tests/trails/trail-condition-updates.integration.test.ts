@@ -13,8 +13,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail condit
 
   beforeAll(async () => {
     const db = fixture.db;
-    await db`update roles set trails_read = true, trail_condition_updates_read = true,
-      trail_statuses_read = true, trail_condition_tags_read = true where id = ${fixture.customRoleId}`;
+    await db`update roles set trails_read = 'any', trail_condition_updates_read = 'any',
+      trail_statuses_read = 'any', trail_condition_tags_read = 'any' where id = ${fixture.customRoleId}`;
     const [trailName] = await db`insert into multilingual_texts (tenant_id, en)
       values (${fixture.tenantId}, 'Trail') returning id`;
     const [trail] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
@@ -197,24 +197,24 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail condit
   test("read dependencies and create authorization are enforced independently", async () => {
     const db = fixture.db;
     for (const permission of ["trails_read", "trail_condition_updates_read", "trail_statuses_read", "trail_condition_tags_read"]) {
-      await db`update roles set ${db(permission)} = false where id = ${fixture.customRoleId}`;
+      await db`update roles set ${db(permission)} = 'none' where id = ${fixture.customRoleId}`;
       expect((await getTrailConditionUpdateData("member", fixture.tenantId, trailId)).accessDenied).toBe(true);
-      await db`update roles set ${db(permission)} = true where id = ${fixture.customRoleId}`;
+      await db`update roles set ${db(permission)} = 'any' where id = ${fixture.customRoleId}`;
     }
-    await db`update roles set trail_condition_updates_create = true where id = ${fixture.customRoleId}`;
+    await db`update roles set trail_condition_updates_create = 'any' where id = ${fixture.customRoleId}`;
     try {
       for (const permission of ["trails_read", "trail_statuses_read", "trail_condition_tags_read"]) {
-        await db`update roles set ${db(permission)} = false where id = ${fixture.customRoleId}`;
+        await db`update roles set ${db(permission)} = 'none' where id = ${fixture.customRoleId}`;
         expect(await createTrailConditionUpdate("member", fixture.tenantId, [trailId], statusId, "keep", []))
           .toEqual({ status: "forbidden" });
-        await db`update roles set ${db(permission)} = true where id = ${fixture.customRoleId}`;
+        await db`update roles set ${db(permission)} = 'any' where id = ${fixture.customRoleId}`;
       }
-      await db`update roles set trail_condition_updates_read = false where id = ${fixture.customRoleId}`;
+      await db`update roles set trail_condition_updates_read = 'none' where id = ${fixture.customRoleId}`;
       expect((await getTrailConditionUpdateData("member", fixture.tenantId, trailId)).accessDenied).toBeUndefined();
       expect(await createTrailConditionUpdate("member", fixture.tenantId, [trailId], statusId, "keep", []))
         .toEqual({ status: "success", count: 1 });
     } finally {
-      await db`update roles set trail_condition_updates_create = false, trail_condition_updates_read = true where id = ${fixture.customRoleId}`;
+      await db`update roles set trail_condition_updates_create = 'none', trail_condition_updates_read = 'any' where id = ${fixture.customRoleId}`;
     }
   });
 

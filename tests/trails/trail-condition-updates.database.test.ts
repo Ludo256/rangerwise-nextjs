@@ -31,13 +31,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("condition pu
 
   test("read permission gates history and write permission does not cross tenants", async () => {
     expect(await fixture.asActor("member", (tx) => tx`select id from trail_condition_updates where id = ${updateId}`)).toHaveLength(0);
-    await fixture.db`update roles set trail_condition_updates_read = true where id = ${fixture.customRole}`;
+    await fixture.db`update roles set trail_condition_updates_read = 'any' where id = ${fixture.customRole}`;
     expect(await fixture.asActor("member", (tx) => tx`select id from trail_condition_updates where id = ${updateId}`)).toHaveLength(1);
     expect(await fixture.asActor("outsider", (tx) => tx`select id from trail_condition_updates where id = ${updateId}`)).toHaveLength(0);
     await expect(fixture.asActor("member", (tx) => tx`insert into scheduled_actions
       (tenant_id, trail_id, status_id, author_id, effective_at, applied_at)
       values (${fixture.tenant}, ${trailId}, ${fixture.status}, 'member', now(), now())`)).rejects.toMatchObject({ code: "42501" });
-    await fixture.db`update roles set trail_condition_updates_create = true where id = ${fixture.customRole}`;
+    await fixture.db`update roles set trail_condition_updates_create = 'any' where id = ${fixture.customRole}`;
     await expect(fixture.asActor("outsider", (tx) => tx`insert into scheduled_actions
       (tenant_id, trail_id, status_id, author_id, effective_at, applied_at)
       values (${fixture.tenant}, ${trailId}, ${fixture.status}, 'outsider', now(), now())`)).rejects.toMatchObject({ code: "42501" });

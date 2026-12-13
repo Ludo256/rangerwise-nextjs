@@ -32,8 +32,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("organization
     expect(staff).toMatchObject({ fr: "Personnel" });
     if (!administrator || !staff) throw new Error("Expected both starter roles");
     for (const key of permissionKeys) {
-      expect(administrator[key], key).toBe(true);
-      expect(staff[key], key).toBe(!["roles_assign", "roles_manage", "members_manage", "public_permissions_manage"].includes(key));
+      expect(administrator[key], key).toBe(
+        ["organizations_update", "organizations_manage_required_languages", "roles_create", "roles_update",
+          "roles_delete", "roles_assign", "organization_members_create", "organization_members_update",
+          "organization_members_delete", "public_permissions_manage"].includes(key) ? "none" : "any",
+      );
+      expect(staff[key], key).toBe(administrator[key]);
     }
     const assignments = await fixture.db`select r.name from user_roles ur
       join roles r on r.tenant_id = ur.tenant_id and r.id = ur.role_id
@@ -54,10 +58,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("organization
     if (!administrator || !staff) throw new Error("Expected both starter roles");
     expect(await changeCustomRole("owner", {
       kind: "save", tenantId: result.organizationId, id: administrator.id,
-      en: "Manager", fr: "Gestionnaire", permissions: { ...administrator, roles_manage: false },
+      en: "Manager", fr: "Gestionnaire", permissions: { ...administrator, roles_update: "none" },
     })).toEqual({ status: "success" });
     const edited = (await getOrganizationView("owner", result.organizationId)).selected?.roles.find((role) => role.id === administrator.id);
-    expect(edited).toMatchObject({ en: "Manager", fr: "Gestionnaire", roles_manage: false });
+    expect(edited).toMatchObject({ en: "Manager", fr: "Gestionnaire", roles_update: "none" });
     expect(await changeCustomRole("owner", {
       kind: "delete", tenantId: result.organizationId, id: staff.id,
     })).toEqual({ status: "success" });

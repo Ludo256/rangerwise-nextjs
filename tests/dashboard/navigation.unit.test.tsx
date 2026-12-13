@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import DashboardPage from "@/app/dashboard/page";
-import { permissionKeys, type Permissions } from "@/src/lib/role-permissions";
+import { permissionKeys, type Permission, type Permissions } from "@/src/lib/role-permissions";
 
 const mocks = vi.hoisted(() => ({
   getOrganizationView: vi.fn(),
@@ -40,8 +40,10 @@ async function dashboard(params: SearchParams) {
   return child.type(child.props);
 }
 
-function setPermissions(enabled: (keyof Permissions)[]) {
-  const permissions = Object.fromEntries(permissionKeys.map((key) => [key, enabled.includes(key)])) as Permissions;
+function setPermissions(enabled: Permission[]) {
+  const permissions = Object.fromEntries(
+    permissionKeys.map((key) => [key, enabled.includes(key) ? "any" : "none"]),
+  ) as unknown as Permissions;
   mocks.getOrganizationView.mockResolvedValue({
     invalidSelection: false,
     organizations: [{ id: "tenant", name: "Tenant" }],

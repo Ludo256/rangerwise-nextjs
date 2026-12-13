@@ -18,10 +18,10 @@ vi.mock("@/app/components/select", () => ({
     </select>,
 }));
 
-const none = Object.fromEntries(permissionKeys.map((key) => [key, false])) as Permissions;
-const actor = { ...none, roles_assign: true, trails_create: true };
-const allowed: CustomRole = { ...none, trails_create: true, id: "allowed", en: "Allowed", fr: null };
-const elevated: CustomRole = { ...none, trails_delete: true, id: "elevated", en: "Elevated", fr: null };
+const none = Object.fromEntries(permissionKeys.map((key) => [key, "none"])) as unknown as Permissions;
+const actor: Permissions = { ...none, roles_assign: "any", trails_create: "any" };
+const allowed: CustomRole = { ...none, trails_create: "any", id: "allowed", en: "Allowed", fr: null };
+const elevated: CustomRole = { ...none, trails_delete: "any", id: "elevated", en: "Elevated", fr: null };
 
 beforeEach(() => {
   vi.mocked(updateOrganization).mockReset();

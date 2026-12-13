@@ -3,7 +3,7 @@ import { createHash, createHmac, randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/src/db";
 import { isLocale, type Locale } from "@/src/lib/translations";
-import { permissionGroups, permissionKeys, type Permissions } from "@/src/lib/role-permissions";
+import { hasPermission, permissionKeys, type Permissions } from "@/src/lib/role-permissions";
 import { getTrailOptionSummary, type TrailOption, type TrailOptionSelection } from "./trails/trail-options";
 
 type OrganizationSummary = { id: string; name: string };
@@ -43,6 +43,18 @@ export type CreateOrganizationState =
   | { status: "success"; organizationId: string };
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ownerOnlyStarterPermissions = new Set([
+  "organizations_update",
+  "organizations_manage_required_languages",
+  "roles_create",
+  "roles_update",
+  "roles_delete",
+  "roles_assign",
+  "organization_members_create",
+  "organization_members_update",
+  "organization_members_delete",
+  "public_permissions_manage",
+]);
 
 function invitationToken(id: string): string {
   const secret = process.env.BETTER_AUTH_SECRET;
@@ -92,9 +104,10 @@ export async function createOrganization(userId: string, name: string, languages
       values ${sql.join(starterRoles.map((role) => sql`(${role.nameId}, ${organizationId},
         ${role.en}, ${role.en === "Administrator" ? "Administrateur" : "Personnel"})`), sql`, `)}`);
     const columns = sql.join(permissionKeys.map((key) => sql`${sql.identifier(key)}`), sql`, `);
+    const starterRolePermissions = permissionKeys.map((key) =>
+      ownerOnlyStarterPermissions.has(key) ? "none" : "any");
     for (const role of starterRoles) {
-      const permissions = sql.join(permissionKeys.map((key) =>
-        sql`${role.en === "Administrator" || !["roles_assign", "roles_manage", "members_manage", "public_permissions_manage"].includes(key)}`), sql`, `);
+      const permissions = sql.join(starterRolePermissions.map((level) => sql`${level}`), sql`, `);
       const created = await tx.execute(sql`insert into roles (tenant_id, name_id, ${columns})
         values (${organizationId}, ${role.nameId}, ${permissions}) returning id`);
       if (created.length !== 1) throw new Error("Starter role could not be created.");
@@ -199,27 +212,18 @@ export async function getOrganizationView(
         where m.tenant_id = ${organization.id}
         order by u.name, u.id`,
     );
-    const roleColumns = sql.join(permissionKeys.map((key) => {
-      const readGroup = permissionGroups.find((group) => key === `${group}_read`);
-      if (readGroup) {
-        return sql`(r.${sql.identifier(key)} OR r.${sql.identifier(`${readGroup}_create`)}
-          OR r.${sql.identifier(`${readGroup}_update`)} OR r.${sql.identifier(`${readGroup}_delete`)}) as ${sql.identifier(key)}`;
-      }
-      if (key === "trail_reports_read") {
-        return sql`(r.trail_reports_read OR r.trail_reports_create OR r.trail_reports_mark_unreliable) as trail_reports_read`;
-      }
-      return sql`r.${sql.identifier(key)}`;
-    }), sql`, `);
+    const roleColumns = sql.join(permissionKeys.map((key) =>
+      sql`r.${sql.identifier(key)} as ${sql.identifier(key)}`), sql`, `);
     const roles = await tx.execute<CustomRole>(sql`
       select r.id, n.en, n.fr, ${roleColumns} from roles r
       join multilingual_texts n on n.tenant_id = r.tenant_id and n.id = r.name_id
       where r.tenant_id = ${organization.id} and r.name is null
       order by lower(coalesce(n.en, n.fr)), r.id`);
     const permissionColumns = sql.join(permissionKeys.map((key) =>
-      sql`organization_can(${organization.id}::uuid, ${key}) as ${sql.identifier(key)}`), sql`, `);
+      sql`organization_permission_scope(${organization.id}::uuid, ${key}) as ${sql.identifier(key)}`), sql`, `);
     const [permissions] = await tx.execute<Permissions>(sql`select ${permissionColumns}`);
     if (!permissions) throw new Error("Organization permissions could not be loaded.");
-    const invitationRows = permissions.members_manage
+    const invitationRows = hasPermission(permissions, "organization_members_read")
       ? await tx.execute<Omit<PendingInvitation, "copyable"> & { tokenHash: string }>(sql`
         select id, email, token_hash as "tokenHash", created_at as "createdAt", expires_at as "expiresAt",
           expires_at <= now() as expired
@@ -265,21 +269,30 @@ export async function changeOrganization(actorId: string, change: Mutation): Pro
     await tx.execute(sql`select set_config('app.user_id', ${actorId}, true)`);
     await tx.execute(sql`select set_config('app.tenant_id', ${change.tenantId}, true)`);
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${change.tenantId}, 0))`);
-    const [actor] = await tx.execute<{ role: string | null; can_assign: boolean; can_manage_members: boolean }>(
+    const [actor] = await tx.execute<{
+      role: string | null;
+      can_assign: boolean;
+      can_create_members: boolean;
+      can_delete_members: boolean;
+      can_manage_languages: boolean;
+    }>(
       sql`select r.name as role, organization_can(m.tenant_id, 'roles_assign') as can_assign,
-          organization_can(m.tenant_id, 'members_manage') as can_manage_members from organization_memberships m
+          organization_can(m.tenant_id, 'organization_members_create') as can_create_members,
+          organization_can(m.tenant_id, 'organization_members_delete') as can_delete_members,
+          organization_can(m.tenant_id, 'organizations_manage_required_languages') as can_manage_languages
+        from organization_memberships m
         join user_roles ur on ur.tenant_id = m.tenant_id and ur.user_id = m.user_id
         join roles r on r.tenant_id = ur.tenant_id and r.id = ur.role_id
         where m.tenant_id = ${change.tenantId} and m.user_id = ${actorId}`,
     );
     if (!actor) return { status: "forbidden" };
     if (change.kind === "languages") {
-      if (actor.role !== "owner") return { status: "forbidden" };
+      if (!actor.can_manage_languages) return { status: "forbidden" };
       if (!validOrganizationLanguages(change.languages)) return { status: "invalid" };
       const languages = sql.join(change.languages.map((language) => sql`${language}`), sql`, `);
       await tx.execute(sql`update organizations set target_languages = ARRAY[${languages}]::text[] where id = ${change.tenantId}`);
     } else if (change.kind === "invite") {
-      if (!actor.can_manage_members) return { status: "forbidden" };
+      if (!actor.can_create_members) return { status: "forbidden" };
       const emails = change.email.split(/[,;\n\r]+/).map((email) => email.trim()).filter(Boolean);
       if (!emails.length || emails.some((email) => {
         const atIndex = email.indexOf("@");
@@ -320,7 +333,7 @@ export async function changeOrganization(actorId: string, change: Mutation): Pro
         values ${values}`);
       return { status: "success", invitationLinks: invitations.map(({ email, url }) => ({ email, url })) };
     } else if (change.kind === "copyInvitation") {
-      if (!actor.can_manage_members) return { status: "forbidden" };
+      if (!actor.can_create_members) return { status: "forbidden" };
       if (!uuidPattern.test(change.invitationId)) return { status: "invalid" };
       const token = invitationToken(change.invitationId);
       const hash = createHash("sha256").update(token).digest("hex");
@@ -330,7 +343,7 @@ export async function changeOrganization(actorId: string, change: Mutation): Pro
       if (!invitation) return { status: "invalidInvitation" };
       return { status: "success", invitationUrl: invitationUrl(token) };
     } else if (change.kind === "revokeInvitation") {
-      if (!actor.can_manage_members) return { status: "forbidden" };
+      if (!actor.can_delete_members) return { status: "forbidden" };
       if (!uuidPattern.test(change.invitationId)) return { status: "invalid" };
       const [result] = await tx.execute<{ revoked: boolean }>(sql`
         select revoke_organization_invitation(${change.tenantId}::uuid, ${change.invitationId}::uuid) as revoked`);
@@ -378,7 +391,7 @@ export async function changeOrganization(actorId: string, change: Mutation): Pro
           left join roles r on r.tenant_id = ur.tenant_id and r.id = ur.role_id
           where m.tenant_id = ${change.tenantId} and m.user_id = ${change.userId}`,
       );
-      if (!target || !actor.can_manage_members || (target.role === "owner" && actor.role !== "owner")) {
+      if (!target || !actor.can_delete_members || (target.role === "owner" && actor.role !== "owner")) {
         return { status: "forbidden" };
       }
       if (target.role === "owner") {

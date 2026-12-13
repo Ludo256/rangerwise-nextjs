@@ -13,7 +13,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail_condit
 
   test("members can read, outsiders cannot, and an unprivileged role cannot write", async () => {
     expect(await asActor("member", (tx) => tx`select id from ${tx(table)}`)).toHaveLength(0);
-    await db`update roles set ${db(`${table}_read`)} = true where id = ${customRole}`;
+    await db`update roles set ${db(`${table}_read`)} = 'any' where id = ${customRole}`;
     expect(await asActor("member", (tx) => tx`select id from ${tx(table)}`)).toHaveLength(1);
     expect(await asActor("outsider", (tx) => tx`select id from ${tx(table)}`)).toHaveLength(0);
     await expect(asActor("outsider", (tx) =>
@@ -27,7 +27,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail_condit
   });
 
   test("individual role permissions grant only their corresponding operation", async () => {
-    await db`update roles set ${db(`${table}_create`)} = true where id = ${customRole}`;
+    await db`update roles set ${db(`${table}_create`)} = 'any' where id = ${customRole}`;
     const [created] = await asActor("member", (tx) =>
       tx<{ id: string }[]>`insert into ${tx(table)} (tenant_id, name_id) values (${tenant}, ${newName}) returning id`);
     expect(created).toBeDefined();
@@ -36,7 +36,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail_condit
     expect(await asActor("member", (tx) =>
       tx`delete from ${tx(table)} where id = ${created.id} returning id`)).toHaveLength(0);
 
-    await db`update roles set ${db(`${table}_create`)} = false, ${db(`${table}_update`)} = true where id = ${customRole}`;
+    await db`update roles set ${db(`${table}_create`)} = 'none', ${db(`${table}_update`)} = 'any' where id = ${customRole}`;
     expect(await asActor("member", (tx) =>
       tx`update multilingual_texts set en = 'Open now' where id = ${statusName} returning id`)).toHaveLength(1);
     expect(await asActor("member", (tx) =>
@@ -44,7 +44,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail_condit
     expect(await asActor("member", (tx) =>
       tx`delete from ${tx(table)} where id = ${created.id} returning id`)).toHaveLength(0);
 
-    await db`update roles set ${db(`${table}_update`)} = false, ${db(`${table}_delete`)} = true where id = ${customRole}`;
+    await db`update roles set ${db(`${table}_update`)} = 'none', ${db(`${table}_delete`)} = 'any' where id = ${customRole}`;
     expect(await asActor("member", (tx) =>
       tx`delete from ${tx(table)} where id = ${created.id} returning id`)).toHaveLength(1);
     await expect(asActor("member", (tx) =>

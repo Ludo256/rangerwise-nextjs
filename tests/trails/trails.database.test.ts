@@ -14,7 +14,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail databa
   test("requires read permission and confines access to the tenant", async () => {
     expect(await fixture.asActor("member", (tx) => tx`select id from trails where id = ${trailId}`)).toHaveLength(0);
     expect(await fixture.asActor("outsider", (tx) => tx`select id from trails where id = ${trailId}`)).toHaveLength(0);
-    await fixture.db`update roles set trails_read = true where id = ${fixture.customRole}`;
+    await fixture.db`update roles set trails_read = 'any' where id = ${fixture.customRole}`;
     expect(await fixture.asActor("member", (tx) => tx`select id from trails where id = ${trailId}`)).toHaveLength(1);
     expect(await fixture.asActor("member", (tx) => tx`update trails set dogs_allowed = true where id = ${trailId} returning id`)).toHaveLength(0);
     await expect(fixture.asActor("member", (tx) => tx`insert into trails
@@ -23,15 +23,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail databa
   });
 
   test("create, update and archive permissions imply read but not each other", async () => {
-    await fixture.db`update roles set trails_read = false, trails_create = true where id = ${fixture.customRole}`;
+    await fixture.db`update roles set trails_read = 'none', trails_create = 'any' where id = ${fixture.customRole}`;
     expect(await fixture.asActor("member", (tx) => tx`select id from trails where id = ${trailId}`)).toHaveLength(1);
     const [created] = await fixture.asActor("member", (tx) => tx<{ id: string }[]>`insert into trails
       (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
       values (${fixture.tenant}, ${fixture.newName}, 'easy', false, false, false) returning id`);
     expect(await fixture.asActor("member", (tx) => tx`update trails set dogs_allowed = true where id = ${created.id} returning id`)).toHaveLength(0);
-    await fixture.db`update roles set trails_create = false, trails_update = true where id = ${fixture.customRole}`;
+    await fixture.db`update roles set trails_create = 'none', trails_update = 'any' where id = ${fixture.customRole}`;
     expect(await fixture.asActor("member", (tx) => tx`update trails set dogs_allowed = true where id = ${created.id} returning id`)).toHaveLength(1);
-    await fixture.db`update roles set trails_update = false, trails_delete = true where id = ${fixture.customRole}`;
+    await fixture.db`update roles set trails_update = 'none', trails_delete = 'any' where id = ${fixture.customRole}`;
     expect(await fixture.asActor("member", (tx) => tx`update trails set archived_at = now() where id = ${created.id} returning id`)).toHaveLength(1);
     expect(await fixture.asActor("member", (tx) => tx`update trails set archived_at = null where id = ${created.id} returning id`)).toHaveLength(0);
     expect(await fixture.asActor("owner", (tx) => tx`delete from trails where id = ${trailId} returning id`)).toHaveLength(0);

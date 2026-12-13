@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { describe, expect, test } from "vitest";
 import { optionDatabaseFixture } from "../trails/helpers/trail-options.database";
 
@@ -13,7 +12,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("role assignm
     const [name] = await db`insert into multilingual_texts (tenant_id, en) values (${tenant}, 'Second') returning id`;
     const [second] = await db`insert into roles (tenant_id, name_id) values (${tenant}, ${name.id}) returning id`;
     await expect(asActor("member", (tx) => tx`insert into user_roles (tenant_id, user_id, role_id) values (${tenant}, 'target', ${second.id})`)).rejects.toThrow();
-    await db`update roles set roles_assign = true where id = ${customRole}`;
+    await db`update roles set roles_assign = 'any' where id = ${customRole}`;
     await asActor("member", (tx) => tx`insert into user_roles (tenant_id, user_id, role_id) values (${tenant}, 'target', ${second.id})`);
     expect(await asActor("member", (tx) => tx`update user_roles set role_id = ${customRole} where tenant_id = ${tenant} and user_id = 'target' returning role_id`)).toHaveLength(1);
     expect(await asActor("member", (tx) => tx`delete from user_roles where tenant_id = ${tenant} and user_id = 'owner' returning role_id`)).toHaveLength(0);
@@ -25,22 +24,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("role assignm
     expect(await asActor("member", (tx) => tx`delete from user_roles where tenant_id = ${tenant} and user_id = 'target' returning role_id`)).toHaveLength(0);
   });
 
-  test("upgrade adds permission safely and is repeatable", async () => {
+  test("assignment permissions are stored as scoped text levels", async () => {
     const { db, tenant, customRole } = fixture;
-    await db`drop policy user_roles_insert on user_roles`;
-    await db`drop policy user_roles_update on user_roles`;
-    await db`drop policy user_roles_delete on user_roles`;
-    await db.unsafe(`CREATE OR REPLACE FUNCTION organization_can(p_tenant uuid, p_permission text) RETURNS boolean
-      LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog
-      BEGIN ATOMIC SELECT false; END;`);
-    await db`alter table roles drop column roles_assign, drop column roles_manage, drop column members_manage`;
-    const upgrade = await readFile("tests/sql/upgrade-role-assignment-permission.sql", "utf8");
-    await db.unsafe(upgrade).simple();
-    await db.unsafe(upgrade).simple();
+    const [column] = await db`select data_type from information_schema.columns
+      where table_schema = current_schema() and table_name = 'roles' and column_name = 'roles_assign'`;
+    expect(column.data_type).toBe("text");
+    const [before] = await db`select roles_assign from roles where id = ${customRole}`;
+    expect(before.roles_assign).toBe("none");
+    await db`update roles set roles_assign = 'any' where id = ${customRole}`;
     const [owner] = await db`select roles_assign from roles where tenant_id = ${tenant} and name = 'owner'`;
     const [custom] = await db`select roles_assign from roles where id = ${customRole}`;
-    expect(owner.roles_assign).toBe(true);
-    expect(custom.roles_assign).toBe(false);
+    expect(owner.roles_assign).toBe("any");
+    expect(custom.roles_assign).toBe("any");
     const [allowed] = await fixture.asActor("owner", (tx) => tx`select organization_can(${tenant}, 'roles_assign') as allowed`);
     expect(allowed.allowed).toBe(true);
   });

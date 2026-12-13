@@ -69,12 +69,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("condition ap
     expect(await submit(form("reportOptionSave"))).toEqual({ status: "forbidden" });
     mocks.requireSession.mockResolvedValue({ user: { id: "member" } });
     expect(await submit(form("reportOptionSave"))).toEqual({ status: "forbidden" });
-    await db`update roles set ${db(`${table}_create`)} = true where id = ${customRoleId}`;
+    await db`update roles set ${db(`${table}_create`)} = 'any' where id = ${customRoleId}`;
     expect(await submit(form("reportOptionSave"))).toEqual({ status: "success" });
     const [created] = await db`select id from ${db(table)} where tenant_id = ${tenantId}`;
     expect(await submit(form("reportOptionSave", created.id))).toEqual({ status: "forbidden" });
     expect(await submit(form("reportOptionDelete", created.id))).toEqual({ status: "forbidden" });
-    await db`update roles set ${db(`${table}_update`)} = true, ${db(`${table}_delete`)} = true where id = ${customRoleId}`;
+    await db`update roles set ${db(`${table}_update`)} = 'any', ${db(`${table}_delete`)} = 'any' where id = ${customRoleId}`;
     expect(await submit(form("reportOptionSave", created.id))).toEqual({ status: "success" });
     expect(await submit(form("reportOptionDelete", created.id))).toEqual({ status: "success" });
   });

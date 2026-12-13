@@ -11,7 +11,7 @@ guidance, or a proposal.
 | --- | --- | --- |
 | Domain concepts and invariants | [data-model.md](./data-model.md) | Current domain reference; implementation boundaries are called out separately. |
 | Authentication and authorization | [authentication.md](./authentication.md) | Current application behavior, including known limitations. |
-| Roles and permission levels | [roles.md](./roles.md) | Working proposal; candidate levels are not a specification of current behavior. |
+| Roles and permission levels | [roles.md](./roles.md) | Current specification for organization-assigned role permissions. |
 | Audit records and limitations | [auditing.md](./auditing.md) | Current audit behavior and operational/privacy limitations. |
 | Application and test architecture | [architecture.md](./architecture.md) | Layer boundaries, module organization, and testing strategy. |
 | Local development | [development.md](./development.md) | Prerequisites, local setup, and common commands. |

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { readFile } from "node:fs/promises";
 import { getMocks } from "../trails/helpers/option-action-mocks";
 import { optionIntegrationFixture } from "../trails/helpers/trail-options.integration";
 import { updateCustomRole, updateOrganization } from "@/app/actions/organizations";
 import { acceptInvitation, declineInvitation, getOrganizationView, inspectInvitation } from "@/src/services/organizations";
+import { setRolePermissions } from "./role-permissions-form";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -47,13 +47,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("member and r
     data.set("email", "batch-valid@example.test; second-valid@example.test");
     mocks.requireSession.mockResolvedValue({ user: { id: "member" } });
     expect(await updateOrganization({ status: "idle" }, data)).toEqual({ status: "forbidden" });
-    await db`update roles set members_manage = true, roles_assign = false where id = ${customRoleId}`;
+    await db`update roles set organization_members_create = 'any', roles_assign = 'none' where id = ${customRoleId}`;
     try {
       data.set("roleId", customRoleId);
       expect(await updateOrganization({ status: "idle" }, data)).toEqual({ status: "forbidden" });
       expect(await db`select id from invitations where email in ('batch-valid@example.test', 'second-valid@example.test')`).toHaveLength(0);
     } finally {
-      await db`update roles set members_manage = false where id = ${customRoleId}`;
+      await db`update roles set organization_members_create = 'none' where id = ${customRoleId}`;
     }
   });
 
@@ -85,12 +85,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("member and r
       await db`alter table invitations drop constraint test_invitation_batch_failure`;
       log.mockRestore();
     }
-  });
-
-  test("the invitation management upgrade can be reapplied", async () => {
-    const upgrade = await readFile("tests/sql/upgrade-invitation-management.sql", "utf8");
-    await fixture.db.unsafe(upgrade).simple();
-    await fixture.db.unsafe(upgrade).simple();
   });
 
   test("accepted invitations appear as memberships and are no longer pending", async () => {
@@ -186,14 +180,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("member and r
     mocks.requireSession.mockResolvedValue({ user: { id: "member" } });
     expect(await submit(invite(""))).toEqual({ status: "forbidden" });
     expect(await submit(remove("target"))).toEqual({ status: "forbidden" });
-    await db`update roles set members_manage = true where id = ${customRoleId}`;
-    expect((await getOrganizationView("member", tenantId)).selected?.permissions.members_manage).toBe(true);
+    await db`update roles set organization_members_create = 'any', organization_members_delete = 'any' where id = ${customRoleId}`;
+    expect((await getOrganizationView("member", tenantId)).selected?.permissions.organization_members_create).toBe("any");
     expect(await submit(invite(customRoleId))).toEqual({ status: "forbidden" });
     expect(await submit(invite(""))).toMatchObject({ status: "success" });
     expect(await submit(invite("", otherTenantId))).toEqual({ status: "forbidden" });
     expect(await submit(remove("owner"))).toEqual({ status: "forbidden" });
     expect(await submit(remove("target"))).toEqual({ status: "success" });
-    await db`update roles set roles_assign = true where id = ${customRoleId}`;
+    await db`update roles set roles_assign = 'any' where id = ${customRoleId}`;
     expect(await submit(invite(customRoleId))).toMatchObject({ status: "success" });
     const [saved] = await db`select role_id from invitations where tenant_id = ${tenantId} and role_id is not null`;
     expect(saved.role_id).toBe(customRoleId);
@@ -201,12 +195,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("member and r
 
   test("role editors create, edit and delete roles but cannot assign or manage members without those permissions", async () => {
     const { db, tenantId, customRoleId } = fixture;
-    await db`update roles set roles_manage = true, members_manage = false, roles_assign = false, trails_create = true where id = ${customRoleId}`;
+    await db`update roles set roles_create = 'any', roles_update = 'any', roles_delete = 'any',
+      roles_assign = 'none', trails_create = 'any' where id = ${customRoleId}`;
     mocks.requireSession.mockResolvedValue({ user: { id: "member" } });
     const data = new FormData();
     data.set("kind", "roleSave"); data.set("tenantId", tenantId);
     data.set("en", "Created"); data.set("fr", "Créé");
-    data.append("permissions", "trails_create");
+    setRolePermissions(data, { trails_create: "any" });
     expect(await updateCustomRole({ status: "idle" }, data)).toEqual({ status: "success" });
     const [created] = await db`select r.id from roles r join multilingual_texts n on n.id = r.name_id where n.en = 'Created'`;
     data.set("id", created.id); data.set("en", "Edited");
@@ -230,28 +225,28 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("member and r
 
   test("role editors cannot grant permissions they lack to their own role", async () => {
     const { db, tenantId, customRoleId } = fixture;
-    await db`update roles set roles_manage = true, members_manage = false where id = ${customRoleId}`;
+    await db`update roles set roles_update = 'any' where id = ${customRoleId}`;
     mocks.requireSession.mockResolvedValue({ user: { id: "member" } });
     const data = new FormData();
     data.set("kind", "roleSave"); data.set("tenantId", tenantId); data.set("id", customRoleId);
     data.set("en", "Staff"); data.set("fr", "Personnel");
-    data.append("permissions", "roles_manage"); data.append("permissions", "members_manage");
+    setRolePermissions(data, { roles_update: "any", roles_create: "any" });
     expect(await updateCustomRole({ status: "idle" }, data)).toEqual({ status: "forbidden" });
-    expect((await getOrganizationView("member", tenantId)).selected?.permissions.members_manage).toBe(false);
+    expect((await getOrganizationView("member", tenantId)).selected?.permissions.organization_members_create).toBe("none");
   });
 
   test("role managers cannot change their own permissions through a custom role or self-assign a stronger role", async () => {
     const { db, tenantId, customRoleId } = fixture;
-    await db`update roles set roles_manage = true, roles_assign = true, trails_create = true where id = ${customRoleId}`;
+    await db`update roles set roles_update = 'any', roles_assign = 'any', trails_create = 'any' where id = ${customRoleId}`;
     const [name] = await db`insert into multilingual_texts (tenant_id, en) values (${tenantId}, 'Stronger role') returning id`;
     const [strongerRole] = await db`insert into roles (tenant_id, name_id, trails_delete)
-      values (${tenantId}, ${name.id}, true) returning id`;
+      values (${tenantId}, ${name.id}, 'any') returning id`;
     mocks.requireSession.mockResolvedValue({ user: { id: "member" } });
 
     const edit = new FormData();
     edit.set("kind", "roleSave"); edit.set("tenantId", tenantId); edit.set("id", customRoleId);
     edit.set("en", "Staff"); edit.set("fr", "Personnel");
-    edit.append("permissions", "roles_manage"); edit.append("permissions", "roles_assign");
+    setRolePermissions(edit, { roles_update: "any", roles_assign: "any", trails_create: "any", trails_delete: "any" });
     expect(await updateCustomRole({ status: "idle" }, edit)).toEqual({ status: "forbidden" });
 
     const assign = new FormData();
@@ -259,7 +254,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("member and r
     assign.set("userId", "member"); assign.set("roleId", strongerRole.id);
     expect(await updateOrganization({ status: "idle" }, assign)).toEqual({ status: "forbidden" });
     expect((await getOrganizationView("member", tenantId)).selected?.permissions).toMatchObject({
-      roles_manage: true, roles_assign: true, trails_create: true, trails_delete: false,
+      roles_update: "any", roles_assign: "any", trails_create: "any", trails_delete: "none",
     });
   });
 
@@ -278,7 +273,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("member and r
 
   test("a member manager can remove their own membership", async () => {
     const { db, tenantId, customRoleId } = fixture;
-    await db`update roles set members_manage = true where id = ${customRoleId}`;
+    await db`update roles set organization_members_delete = 'any' where id = ${customRoleId}`;
     mocks.requireSession.mockResolvedValue({ user: { id: "member" } });
     const form = new FormData();
     form.set("kind", "remove"); form.set("tenantId", tenantId); form.set("userId", "member");

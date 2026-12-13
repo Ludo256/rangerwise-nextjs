@@ -83,7 +83,7 @@ export async function setTrailReportUnreliable(actor: Actor, tenantId: string, r
   return getDb().transaction(async (tx) => {
     await setContext(tx, actor, tenantId);
     const [access] = await tx.execute<{ allowed: boolean }>(sql`
-      select organization_can(${tenantId}::uuid, 'trail_reports_mark_unreliable') as allowed`);
+      select organization_can(${tenantId}::uuid, 'trail_reports_moderate') as allowed`);
     if (!access) throw new Error("Trail report moderation permission could not be determined.");
     if (!access.allowed) return { status: "forbidden" };
     const [result] = await tx.execute<{ changed: boolean }>(sql`

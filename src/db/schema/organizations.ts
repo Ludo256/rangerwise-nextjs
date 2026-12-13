@@ -34,14 +34,14 @@ export const organizations = pgTable.withRLS(
     pgPolicy("organizations_select", {
       for: "select",
       using: sql`${table.id} = nullif(current_setting('app.tenant_id', true), '')::uuid
-        AND organization_member(${table.id})`,
+        AND organization_can(${table.id}, 'organizations_read')`,
     }),
     pgPolicy("organizations_update", {
       for: "update",
       using: sql`${table.id} = nullif(current_setting('app.tenant_id', true), '')::uuid
-        AND organization_actor_role(${table.id}) = 'owner'`,
+        AND organization_can(${table.id}, 'organizations_manage_required_languages')`,
       withCheck: sql`${table.id} = nullif(current_setting('app.tenant_id', true), '')::uuid
-        AND organization_actor_role(${table.id}) = 'owner'`,
+        AND organization_can(${table.id}, 'organizations_manage_required_languages')`,
     }),
   ],
 );
@@ -65,7 +65,8 @@ export const organizationMemberships = pgTable.withRLS(
     pgPolicy("memberships_select", {
       for: "select",
       using: sql`${table.userId} = nullif(current_setting('app.user_id', true), '')
-        OR (${table.tenantId} = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_member(${table.tenantId}))`,
+        OR (${table.tenantId} = nullif(current_setting('app.tenant_id', true), '')::uuid
+          AND organization_can(${table.tenantId}, 'organization_members_read'))`,
     }),
     pgPolicy("memberships_insert", {
       for: "insert",
@@ -75,7 +76,7 @@ export const organizationMemberships = pgTable.withRLS(
     pgPolicy("memberships_delete", {
       for: "delete",
       using: sql`${table.tenantId} = nullif(current_setting('app.tenant_id', true), '')::uuid
-        AND organization_can(${table.tenantId}, 'members_manage')
+        AND organization_can(${table.tenantId}, 'organization_members_delete')
         AND (organization_user_role(${table.tenantId}, ${table.userId}) IS DISTINCT FROM 'owner'
           OR organization_actor_role(${table.tenantId}) = 'owner')`,
     }),

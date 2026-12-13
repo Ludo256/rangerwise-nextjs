@@ -18,7 +18,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("owner system
     const roles = await db`select * from roles where name = 'owner' and tenant_id in ${db([tenant, otherTenant])}`;
     expect(roles).toHaveLength(2);
     for (const role of roles) {
-      for (const key of permissionKeys) expect(role[key], key).toBe(true);
+      for (const key of permissionKeys) expect(role[key], key).toBe("any");
     }
 
     for (const key of permissionKeys) {
@@ -31,47 +31,36 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("owner system
     expect(unknown.allowed).toBe(false);
     expect(foreign.allowed).toBe(false);
     expect(foreignOwner.allowed).toBe(false);
-    expect(await asActor("owner", (tx) => tx`update roles set trails_create = false where tenant_id = ${tenant} and name = 'owner' returning id`)).toHaveLength(0);
+    expect(await asActor("owner", (tx) => tx`update roles set trails_create = 'none' where tenant_id = ${tenant} and name = 'owner' returning id`)).toHaveLength(0);
 
-    await db`update roles set trails_create = false where tenant_id = ${tenant} and name = 'owner'`;
+    await db`update roles set trails_create = 'none' where tenant_id = ${tenant} and name = 'owner'`;
     const [owner] = await db`select trails_create from roles where tenant_id = ${tenant} and name = 'owner'`;
     const [custom] = await db`select trails_create from roles where id = ${customRole}`;
-    expect(owner.trails_create).toBe(true);
-    expect(custom.trails_create).toBe(false);
+    expect(owner.trails_create).toBe("any");
+    expect(custom.trails_create).toBe("none");
 
     const columns = await db`select column_name from information_schema.columns
-      where table_schema = current_schema() and table_name = 'roles' and data_type = 'boolean'`;
+      where table_schema = current_schema() and table_name = 'roles' and column_name = any(${db(permissionKeys)})`;
     expect(columns.map((column) => column.column_name).sort()).toEqual([...permissionKeys].sort());
   });
 
   test("upgrade backfills existing owners without changing custom roles", async () => {
     const { db, tenant, customRole } = fixture;
     await db`drop trigger roles_normalize_owner_permissions on roles`;
-    await db`update roles set trails_create = false, displays_delete = false where tenant_id = ${tenant} and name = 'owner'`;
-    await db`update roles set trails_create = true where id = ${customRole}`;
+    await db`update roles set trails_create = 'none', displays_delete = 'none' where tenant_id = ${tenant} and name = 'owner'`;
+    await db`update roles set trails_create = 'any' where id = ${customRole}`;
     await db.unsafe(await readFile("tests/sql/upgrade-owner-permissions.sql", "utf8")).simple();
     await db.unsafe(await readFile("tests/sql/upgrade-owner-permissions.sql", "utf8")).simple();
     const [owner] = await db`select * from roles where tenant_id = ${tenant} and name = 'owner'`;
-    for (const key of permissionKeys) expect(owner[key], key).toBe(true);
+    for (const key of permissionKeys) expect(owner[key], key).toBe("any");
     const [custom] = await db`select trails_create, displays_delete from roles where id = ${customRole}`;
-    expect(custom).toMatchObject({ trails_create: true, displays_delete: false });
+    expect(custom).toMatchObject({ trails_create: "any", displays_delete: "none" });
   });
 
-  test("upgrade supports the earlier permission column names", async () => {
-    const { db, tenant } = fixture;
-    await db`drop trigger roles_normalize_owner_permissions on roles`;
-    for (const action of ["create", "update", "delete"]) {
-      await db`alter table roles rename column ${db(`trail_statuses_${action}`)} to ${db(`statuses_${action}`)}`;
-      await db`alter table roles rename column ${db(`trail_condition_tags_${action}`)} to ${db(`comments_${action}`)}`;
-    }
-    await db`update roles set statuses_create = false, comments_delete = false where tenant_id = ${tenant} and name = 'owner'`;
-    await db.unsafe(await readFile("tests/sql/upgrade-owner-permissions.sql", "utf8")).simple();
-    const [owner] = await db`select to_jsonb(r) as fields from roles r where tenant_id = ${tenant} and name = 'owner'`;
-    for (const key of permissionKeys) {
-      const legacyKey = key
-        .replace(/^trail_statuses_(create|update|delete)$/, "statuses_$1")
-        .replace(/^trail_condition_tags_(create|update|delete)$/, "comments_$1");
-      expect(owner.fields[legacyKey], legacyKey).toBe(true);
-    }
+  test("rejects unsupported levels and own access on non-owned resources", async () => {
+    const { db, customRole } = fixture;
+    await expect(db`update roles set trails_create = 'invalid' where id = ${customRole}`).rejects.toThrow();
+    await expect(db`update roles set trails_create = 'own' where id = ${customRole}`).rejects.toThrow();
+    await db`update roles set trail_condition_updates_publish = 'own' where id = ${customRole}`;
   });
 });

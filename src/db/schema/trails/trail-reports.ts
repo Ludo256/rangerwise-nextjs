@@ -42,7 +42,8 @@ export const trailReports = pgTable.withRLS(
     index("trail_reports_trail_observed_idx").on(table.tenantId, table.trailId, table.observedAt, table.id),
     pgPolicy("trail_reports_select", {
       for: "select",
-      using: sql`${table.tenantId} = nullif(current_setting('app.tenant_id', true), '')::uuid AND trail_report_can(${table.tenantId}, 'read')`,
+      using: sql`${table.tenantId} = nullif(current_setting('app.tenant_id', true), '')::uuid
+        AND trail_report_can(${table.tenantId}, 'read', ${table.authorId})`,
     }),
     pgPolicy("trail_reports_insert", {
       for: "insert",
@@ -53,8 +54,8 @@ export const trailReports = pgTable.withRLS(
     }),
     pgPolicy("trail_reports_update", {
       for: "update",
-      using: sql`${table.tenantId} = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_can(${table.tenantId}, 'trail_reports_mark_unreliable')`,
-      withCheck: sql`${table.tenantId} = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_can(${table.tenantId}, 'trail_reports_mark_unreliable')`,
+      using: sql`${table.tenantId} = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_can(${table.tenantId}, 'trail_reports_moderate')`,
+      withCheck: sql`${table.tenantId} = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_can(${table.tenantId}, 'trail_reports_moderate')`,
     }),
   ],
 );

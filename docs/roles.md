@@ -1,19 +1,12 @@
 # Roles and permissions
 
-**Status:** Working proposal. Candidate control levels below are not a
-specification of current implementation. See [authentication.md](./authentication.md)
-for current behavior and [the documentation guide](./index.md) for topic
-ownership.
+**Status:** Current specification for organization-assigned roles. See
+[authentication.md](./authentication.md) for authentication and authorization
+context and [the documentation guide](./index.md) for topic ownership.
 
-This is a working design for defining permissions by object and operation.
-The tables list candidate control levels, not final decisions about which levels
-apply to each operation. It is a reference for future changes, not a description
-of current implementation.
-
-Public is a kind of role with its own set of permissions. Public trail report
-access uses the same trail report permissions as other roles, rather than a
-separate report object or permission table. Public permission guardrails will
-be designed and implemented later.
+This document defines role permissions by object and operation. Public access
+is outside this role-permission model and is not included in the matrix below.
+Existing public-report settings are unchanged by this specification.
 
 ## Control levels
 
@@ -31,13 +24,13 @@ be designed and implemented later.
 - Update or Delete at `any` grants read access to any applicable item.
 - Explicit read access and implied access combine; the broader scope applies.
 
-How anonymous creators are identified for `own` access remains to be decided.
+Anonymous reports have no owner and are never accessible through `own` access.
 
 ## Trail module
 
 ### Trail
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `any` |
@@ -46,7 +39,7 @@ How anonymous creators are identified for `own` access remains to be decided.
 
 ### Trail condition tag
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `any` |
@@ -55,7 +48,7 @@ How anonymous creators are identified for `own` access remains to be decided.
 
 ### Trail condition update
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `own`, `any` |
@@ -65,12 +58,12 @@ How anonymous creators are identified for `own` access remains to be decided.
 | Unpublish | `none`, `own`, `any` |
 
 A trail condition update has a "published by" field. It cannot be publicly available
-without that field. The remaining publication and unpublication lifecycle is
-to be defined.
+without that field. Publish and Unpublish here define role permissions only; they
+do not add or change publication lifecycle behavior.
 
 ### Trail status
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `any` |
@@ -79,7 +72,7 @@ to be defined.
 
 ### Trail report
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `own`, `any` |
@@ -91,7 +84,7 @@ to be defined.
 
 ### Road
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `any` |
@@ -100,7 +93,7 @@ to be defined.
 
 ### Road condition tag
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `any` |
@@ -109,7 +102,7 @@ to be defined.
 
 ### Road condition update
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `own`, `any` |
@@ -120,7 +113,7 @@ to be defined.
 
 ### Road status
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `any` |
@@ -131,7 +124,7 @@ to be defined.
 
 ### Access point
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `any` |
@@ -140,7 +133,7 @@ to be defined.
 
 ### Access point condition tag
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `any` |
@@ -149,7 +142,7 @@ to be defined.
 
 ### Access point condition update
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `own`, `any` |
@@ -160,7 +153,7 @@ to be defined.
 
 ### Access point status
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `any` |
@@ -171,7 +164,7 @@ to be defined.
 
 ### Display
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `any` |
@@ -182,7 +175,7 @@ to be defined.
 
 ### Organization
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Read | `none`, `any` |
 | Update | `none`, `any` |
@@ -190,7 +183,7 @@ to be defined.
 
 ### Role
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `any` |
@@ -201,12 +194,12 @@ to be defined.
 Managing role definitions and assigning roles are separate permissions.
 An actor may grant or assign only permissions they hold, including their
 scope. An actor cannot modify an assigned role to increase their own access.
-The owner role and public-role guardrails are protected separately. A role in
-use cannot be deleted until its assignments are resolved.
+The owner role is protected. A role in use cannot be deleted until its
+assignments are resolved.
 
 ### Organization member
 
-| Operation | Candidate control levels |
+| Operation | Allowed control levels |
 | --- | --- |
 | Create | `none`, `any` |
 | Read | `none`, `any` |

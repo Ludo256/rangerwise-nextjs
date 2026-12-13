@@ -5,7 +5,7 @@ import { LocaleProvider } from "@/app/components/locale-provider";
 import { locales, translations } from "@/src/lib/translations";
 import { permissionKeys, type Permissions } from "@/src/lib/role-permissions";
 
-const permissions = Object.fromEntries(permissionKeys.map((key) => [key, false])) as Permissions;
+const permissions = Object.fromEntries(permissionKeys.map((key) => [key, "none"])) as unknown as Permissions;
 const mocks = vi.hoisted(() => ({ updateOrganization: vi.fn() }));
 
 vi.mock("@/app/actions/organizations", () => ({ updateOrganization: mocks.updateOrganization }));

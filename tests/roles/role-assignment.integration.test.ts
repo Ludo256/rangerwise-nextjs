@@ -4,6 +4,7 @@ import { getMocks } from "../trails/helpers/option-action-mocks";
 import { optionIntegrationFixture } from "../trails/helpers/trail-options.integration";
 import { updateCustomRole, updateOrganization } from "@/app/actions/organizations";
 import { getOrganizationView } from "@/src/services/organizations";
+import { setRolePermissions } from "./role-permissions-form";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("role assignment permission", () => {
   const mocks = getMocks();
@@ -16,14 +17,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("role assignm
     form.set("id", fixture.customRoleId);
     form.set("en", "Staff");
     form.set("fr", "Personnel");
-    form.append("permissions", "roles_assign");
+    setRolePermissions(form, { roles_assign: "any" });
     expect(await updateCustomRole({ status: "idle" }, form)).toEqual({ status: "success" });
-    expect((await getOrganizationView("member", fixture.tenantId)).selected?.permissions.roles_assign).toBe(true);
-    form.delete("permissions");
+    expect((await getOrganizationView("member", fixture.tenantId)).selected?.permissions.roles_assign).toBe("any");
+    setRolePermissions(form);
     expect(await updateCustomRole({ status: "idle" }, form)).toEqual({ status: "success" });
-    expect((await getOrganizationView("member", fixture.tenantId)).selected?.permissions.roles_assign).toBe(false);
+    expect((await getOrganizationView("member", fixture.tenantId)).selected?.permissions.roles_assign).toBe("none");
     mocks.requireSession.mockResolvedValue({ user: { id: "member" } });
-    form.append("permissions", "roles_assign");
+    setRolePermissions(form, { roles_assign: "any" });
     expect(await updateCustomRole({ status: "idle" }, form)).toEqual({ status: "forbidden" });
   });
 
@@ -32,7 +33,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("role assignm
     await db`insert into "user" (id, name, email) values ('target', 'Target', 'target@example.test')`;
     await db`insert into organization_memberships (tenant_id, user_id) values (${tenantId}, 'target')`;
     const [name] = await db`insert into multilingual_texts (tenant_id, en) values (${tenantId}, 'Other role') returning id`;
-    const [role] = await db`insert into roles (tenant_id, name_id, trails_create) values (${tenantId}, ${name.id}, true) returning id`;
+    const [role] = await db`insert into roles (tenant_id, name_id, trails_create) values (${tenantId}, ${name.id}, 'any') returning id`;
     const [ownerRole] = await db`select id from roles where tenant_id = ${tenantId} and name = 'owner'`;
     const foreignId = randomUUID();
     const [foreignName] = await db`insert into multilingual_texts (tenant_id, en) values (${otherTenantId}, 'Foreign') returning id`;
@@ -47,8 +48,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("role assignm
     const submit = (data: FormData) => updateOrganization({ status: "idle" }, data);
     mocks.requireSession.mockResolvedValue({ user: { id: "member" } });
     expect(await submit(form("target", role.id))).toEqual({ status: "forbidden" });
-    await db`update roles set roles_assign = true, trails_create = true where id = ${customRoleId}`;
-    expect((await getOrganizationView("member", tenantId)).selected?.permissions.roles_assign).toBe(true);
+    await db`update roles set roles_assign = 'any', trails_create = 'any' where id = ${customRoleId}`;
+    expect((await getOrganizationView("member", tenantId)).selected?.permissions.roles_assign).toBe("any");
     expect(await submit(form("target", role.id))).toEqual({ status: "success" });
     expect(await submit(form("target", customRoleId))).toEqual({ status: "success" });
     expect(await submit(form("target", ""))).toEqual({ status: "success" });
@@ -63,7 +64,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("role assignm
     expect(await submit(removeMember)).toEqual({ status: "forbidden" });
 
     expect(await submit(form("member", role.id))).toEqual({ status: "success" });
-    expect((await getOrganizationView("member", tenantId)).selected?.permissions.roles_assign).toBe(false);
+    expect((await getOrganizationView("member", tenantId)).selected?.permissions.roles_assign).toBe("none");
     expect(await submit(form("target", role.id))).toEqual({ status: "forbidden" });
   });
 });

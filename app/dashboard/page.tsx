@@ -6,6 +6,7 @@ import { Suspense, type ReactNode } from "react";
 import { getSession } from "@/src/lib/auth-guard";
 import { getCurrentDisplayLanguage } from "@/src/lib/user-preferences";
 import { translations } from "@/src/lib/translations";
+import { hasPermission, type Permission } from "@/src/lib/role-permissions";
 import {
   getOrganizationView,
   hasOrganization,
@@ -235,19 +236,20 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
   const organizationView = await getOrganizationView(session.user.id, typeof organizationId === "string" ? organizationId : undefined, trailOptionSelection);
   if (organizationView?.invalidSelection) notFound();
   const permissions = organizationView?.selected?.permissions;
-  const requiredReadPermissions: Record<string, (keyof NonNullable<typeof permissions>)[]> = {
+  const can = (permission: Permission) => permissions ? hasPermission(permissions, permission) : false;
+  const requiredReadPermissions: Record<string, Permission[]> = {
     trails: ["trails_read"],
     displays: ["displays_read"],
   };
   const canReadTrailSection = (section: TrailSection) => {
-    if (section === "trails") return !!permissions?.trails_read;
-    if (section === "conditions-reports") return !!(permissions?.trails_read && permissions.trail_condition_updates_read && permissions.trail_statuses_read && permissions.trail_condition_tags_read);
-    return !!(permissions?.trail_statuses_read || permissions?.trail_condition_tags_read);
+    if (section === "trails") return can("trails_read");
+    if (section === "conditions-reports") return can("trails_read") && can("trail_condition_updates_read") && can("trail_statuses_read") && can("trail_condition_tags_read");
+    return can("trail_statuses_read") || can("trail_condition_tags_read");
   };
   const canReadModule = (moduleId: string) =>
     moduleId === "timeline" || moduleId === "organization" || moduleId === "access-points" || moduleId === "roads" ||
     (moduleId === "trails" && (["trails", "conditions-reports", "report-options"] as const).some(canReadTrailSection)) ||
-    (requiredReadPermissions[moduleId]?.every((permission) => permissions?.[permission]) ?? false);
+    (requiredReadPermissions[moduleId]?.every(can) ?? false);
   if (switchOrganizationParam !== undefined) {
     if (switchOrganizationParam !== "1" || !organizationView.selected) notFound();
     const targetModule = canReadModule(selectedModule.id) ? selectedModule.id : "organization";
@@ -258,8 +260,8 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
         : (["trails", "conditions-reports", "report-options"] as const).find(canReadTrailSection);
       if (targetSection) params.set("section", targetSection);
       if (targetSection === "report-options") {
-        const targetType = permissions?.[optionType === "status" ? "trail_statuses_read" : "trail_condition_tags_read"]
-          ? optionType : permissions?.trail_statuses_read ? "status" : "condition";
+        const targetType = can(optionType === "status" ? "trail_statuses_read" : "trail_condition_tags_read")
+          ? optionType : can("trail_statuses_read") ? "status" : "condition";
         params.set("optionType", targetType);
         if (typeof optionQueryParam === "string" && optionQueryParam) params.set("q", optionQueryParam);
         if (missingParam === "1") params.set("missing", "1");
@@ -268,8 +270,8 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
     } else if (targetModule === "organization") {
       const allowedSection = selectedModule.id === "organization" &&
         (organizationSection === "members" ||
-          (organizationSection === "roles" && permissions?.roles_manage) ||
-          (organizationSection === "languages" && organizationView.selected.isOwner));
+          (organizationSection === "roles" && can("roles_read")) ||
+          (organizationSection === "languages" && can("organizations_manage_required_languages")));
       params.set("section", allowedSection ? organizationSection : "members");
     }
     redirect(`/dashboard?${params}`);
@@ -287,20 +289,20 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
     notFound();
   }
   if (selectedModule.id === "trails" && trailSection === "report-options" &&
-      optionTypeParam === undefined && !permissions?.trail_condition_tags_read && permissions?.trail_statuses_read) {
+      optionTypeParam === undefined && !can("trail_condition_tags_read") && can("trail_statuses_read")) {
     redirect(`/dashboard?module=trails&organization=${organizationView?.selected?.id}&section=report-options&optionType=status`);
   }
   if (selectedModule.id === "trails" && trailSection === "report-options" &&
-      !permissions?.[optionType === "status" ? "trail_statuses_read" : "trail_condition_tags_read"]) {
+      !can(optionType === "status" ? "trail_statuses_read" : "trail_condition_tags_read")) {
     notFound();
   }
   if (selectedModule.id === "organization" &&
-      ((organizationSection === "languages" && !organizationView?.selected?.isOwner) ||
-       (organizationSection === "roles" && !organizationView?.selected?.permissions.roles_manage))) {
+      ((organizationSection === "languages" && !can("organizations_manage_required_languages")) ||
+       (organizationSection === "roles" && !can("roles_read")))) {
     notFound();
   }
   const trailResult = ((selectedModule.id === "trails" && trailSection === "trails") || selectedModule.id === "displays") &&
-      organizationView?.selected?.permissions.trails_read
+      can("trails_read") && organizationView?.selected
     ? await getTrails(session.user.id, organizationView.selected.id) : null;
   if (selectedModule.id === "trails" && trailResult?.status === "forbidden") notFound();
   const trails = trailResult?.status === "success" ? trailResult.trails : [];
@@ -408,8 +410,8 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                   ))}
                 </nav>
                 {trailSection === "trails" && <TrailModule key={organizationView.selected.id} tenantId={organizationView.selected.id} languages={organizationView.selected.languages}
-                  trails={trails} canCreate={organizationView.selected.permissions.trails_create}
-                  canUpdate={organizationView.selected.permissions.trails_update} canDelete={organizationView.selected.permissions.trails_delete} />}
+                  trails={trails} canCreate={can("trails_create")}
+                  canUpdate={can("trails_update")} canDelete={can("trails_delete")} />}
                 {trailSection === "conditions-reports" && trailConditionReportData && <TrailConditionUpdates
                   key={organizationView.selected.id}
                   tenantId={organizationView.selected.id}
@@ -421,11 +423,11 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                   languages={organizationView.selected.languages}
                   options={organizationView.selected.trailOptions}
                   pageSize={organizationView.selected.trailOptionPageSize}
-                  canReadStatus={organizationView.selected.permissions.trail_statuses_read}
-                  canReadCondition={organizationView.selected.permissions.trail_condition_tags_read}
-                  canCreate={organizationView.selected.permissions[optionType === "status" ? "trail_statuses_create" : "trail_condition_tags_create"]}
-                  canUpdate={organizationView.selected.permissions[optionType === "status" ? "trail_statuses_update" : "trail_condition_tags_update"]}
-                  canDelete={organizationView.selected.permissions[optionType === "status" ? "trail_statuses_delete" : "trail_condition_tags_delete"]}
+                  canReadStatus={can("trail_statuses_read")}
+                  canReadCondition={can("trail_condition_tags_read")}
+                  canCreate={can(optionType === "status" ? "trail_statuses_create" : "trail_condition_tags_create")}
+                  canUpdate={can(optionType === "status" ? "trail_statuses_update" : "trail_condition_tags_update")}
+                  canDelete={can(optionType === "status" ? "trail_statuses_delete" : "trail_condition_tags_delete")}
                   selectedType={optionType}
                   query={typeof optionQueryParam === "string" ? optionQueryParam : ""}
                   missingTranslations={missingParam === "1"}
@@ -446,10 +448,10 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                 <>
                   <nav aria-label={text.organizationSections} className="mt-5 flex flex-wrap gap-2 border-b border-stone-200 pb-3">
                     <OrganizationSectionLink tenantId={organizationView.selected.id} section="members" current={organizationSection} label={text.members} />
-                    {organizationView.selected.permissions.roles_manage &&
+                    {can("roles_read") &&
                       <OrganizationSectionLink tenantId={organizationView.selected.id} section="roles" current={organizationSection} label={text.roles} />
                     }
-                    {organizationView.selected.isOwner &&
+                    {can("organizations_manage_required_languages") &&
                       <OrganizationSectionLink tenantId={organizationView.selected.id} section="languages" current={organizationSection} label={text.requiredLanguages} />
                     }
                   </nav>
@@ -465,12 +467,12 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                             <p className="text-sm text-stone-600">{member.email} · {member.isOwner ? text.owner : (locale === "fr" ? member.roleFr || member.roleEn : member.roleEn || member.roleFr) || text.noRole}</p>
                           </div>
                           <div className="flex flex-wrap items-end gap-3">
-                            {selected.permissions.roles_assign &&
+                            {can("roles_assign") &&
                               (!member.isOwner || (selected.isOwner && selected.ownerCount > 1)) && (
                               <EditMemberRoleForm key={member.roleId ?? "unassigned"} tenantId={selected.id} userId={member.id} name={member.name} roleId={member.roleId} roles={selected.roles} permissions={selected.permissions}
                                 ownerRoleId={selected.isOwner && (member.id !== session.user.id || member.isOwner) ? selected.ownerRoleId : undefined} />
                             )}
-                            {selected.permissions.members_manage &&
+                            {can("organization_members_delete") &&
                               (!member.isOwner || (selected.isOwner && selected.ownerCount > 1)) && (
                               <RemoveMemberForm tenantId={selected.id} userId={member.id} name={member.name} />
                             )}
@@ -478,9 +480,9 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                         </li>;
                       })}
                     </ul>
-                    {organizationView.selected.permissions.members_manage && (
+                    {can("organization_members_create") && (
                       <>
-                        <InviteMemberForm key={organizationView.selected.id} tenantId={organizationView.selected.id} roles={organizationView.selected.roles} canAssignRoles={organizationView.selected.permissions.roles_assign} permissions={organizationView.selected.permissions} />
+                        <InviteMemberForm key={organizationView.selected.id} tenantId={organizationView.selected.id} roles={organizationView.selected.roles} canAssignRoles={can("roles_assign")} permissions={organizationView.selected.permissions} />
                         <PendingInvitations tenantId={organizationView.selected.id} invitations={organizationView.selected.invitations} />
                       </>
                     )}
@@ -488,7 +490,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                   </div>}
                   {organizationSection === "roles" && <CustomRoles key={organizationView.selected.id}
                     tenantId={organizationView.selected.id} languages={organizationView.selected.languages} roles={organizationView.selected.roles}
-                    ownRoleId={organizationView.selected.members.find((member) => member.id === session.user.id)?.roleId ?? null} />}
+                    canCreate={can("roles_create")} canUpdate={can("roles_update")} canDelete={can("roles_delete")} />}
                   {organizationSection === "languages" && <div className="mt-4 max-w-3xl rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
                     <h4 className="text-lg font-semibold">{text.requiredLanguages}</h4>
                     <p className="mt-1 text-sm text-stone-600">{text.requiredLanguagesDescription}</p>
@@ -503,9 +505,9 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
               {organizationView.selected ? <>
                 <DisplayModule key={organizationView.selected.id} tenantId={organizationView.selected.id} languages={organizationView.selected.languages}
                   displays={displays} trails={trails}
-                  canCreate={organizationView.selected.permissions.displays_create && organizationView.selected.permissions.trails_read}
-                  canUpdate={organizationView.selected.permissions.displays_update && organizationView.selected.permissions.trails_read}
-                  canDelete={organizationView.selected.permissions.displays_delete} />
+                  canCreate={can("displays_create") && can("trails_read")}
+                  canUpdate={can("displays_update") && can("trails_read")}
+                  canDelete={can("displays_delete")} />
               </> : <p className="mt-4 text-stone-600">{text.noOrganizations}</p>}
             </section>
           ) : <section
