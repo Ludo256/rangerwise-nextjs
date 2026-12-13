@@ -33,7 +33,7 @@ be designed and implemented later.
 
 How anonymous creators are identified for `own` access remains to be decided.
 
-## Trails module
+## Trail module
 
 ### Trail
 
@@ -53,16 +53,6 @@ How anonymous creators are identified for `own` access remains to be decided.
 | Update | `none`, `any` |
 | Delete | `none`, `any` |
 
-### Trail report
-
-| Operation | Candidate control levels |
-| --- | --- |
-| Create | `none`, `any` |
-| Read | `none`, `own`, `any` |
-| Update | `none`, `own`, `any` |
-| Delete | `none`, `own`, `any` |
-| Moderate | `none`, `any` |
-
 ### Trail condition update
 
 | Operation | Candidate control levels |
@@ -74,11 +64,101 @@ How anonymous creators are identified for `own` access remains to be decided.
 | Publish | `none`, `own`, `any` |
 | Unpublish | `none`, `own`, `any` |
 
-A condition update has a "published by" field. It cannot be publicly available
+A trail condition update has a "published by" field. It cannot be publicly available
 without that field. The remaining publication and unpublication lifecycle is
 to be defined.
 
 ### Trail status
+
+| Operation | Candidate control levels |
+| --- | --- |
+| Create | `none`, `any` |
+| Read | `none`, `any` |
+| Update | `none`, `any` |
+| Delete | `none`, `any` |
+
+### Trail report
+
+| Operation | Candidate control levels |
+| --- | --- |
+| Create | `none`, `any` |
+| Read | `none`, `own`, `any` |
+| Update | `none`, `own`, `any` |
+| Delete | `none`, `own`, `any` |
+| Moderate | `none`, `any` |
+
+## Road module
+
+### Road
+
+| Operation | Candidate control levels |
+| --- | --- |
+| Create | `none`, `any` |
+| Read | `none`, `any` |
+| Update | `none`, `any` |
+| Delete | `none`, `any` |
+
+### Road condition tag
+
+| Operation | Candidate control levels |
+| --- | --- |
+| Create | `none`, `any` |
+| Read | `none`, `any` |
+| Update | `none`, `any` |
+| Delete | `none`, `any` |
+
+### Road condition update
+
+| Operation | Candidate control levels |
+| --- | --- |
+| Create | `none`, `any` |
+| Read | `none`, `own`, `any` |
+| Update | `none`, `own`, `any` |
+| Delete | `none`, `own`, `any` |
+| Publish | `none`, `own`, `any` |
+| Unpublish | `none`, `own`, `any` |
+
+### Road status
+
+| Operation | Candidate control levels |
+| --- | --- |
+| Create | `none`, `any` |
+| Read | `none`, `any` |
+| Update | `none`, `any` |
+| Delete | `none`, `any` |
+
+## Access point module
+
+### Access point
+
+| Operation | Candidate control levels |
+| --- | --- |
+| Create | `none`, `any` |
+| Read | `none`, `any` |
+| Update | `none`, `any` |
+| Delete | `none`, `any` |
+
+### Access point condition tag
+
+| Operation | Candidate control levels |
+| --- | --- |
+| Create | `none`, `any` |
+| Read | `none`, `any` |
+| Update | `none`, `any` |
+| Delete | `none`, `any` |
+
+### Access point condition update
+
+| Operation | Candidate control levels |
+| --- | --- |
+| Create | `none`, `any` |
+| Read | `none`, `own`, `any` |
+| Update | `none`, `own`, `any` |
+| Delete | `none`, `own`, `any` |
+| Publish | `none`, `own`, `any` |
+| Unpublish | `none`, `own`, `any` |
+
+### Access point status
 
 | Operation | Candidate control levels |
 | --- | --- |
@@ -99,6 +179,14 @@ to be defined.
 | Delete | `none`, `any` |
 
 ## Organization module
+
+### Organization
+
+| Operation | Candidate control levels |
+| --- | --- |
+| Read | `none`, `any` |
+| Update | `none`, `any` |
+| Manage required languages | `none`, `any` |
 
 ### Role
 
