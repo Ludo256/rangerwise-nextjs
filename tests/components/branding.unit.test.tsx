@@ -38,6 +38,7 @@ describe("RangerWise branding", () => {
     expect(screen.getByText(translations[locale].homeDescription)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: translations[locale].homeIllustrationCaption })).toBeInTheDocument();
     expect(screen.getByText(translations[locale].homeIllustrationDescription)).toBeInTheDocument();
+    expect(screen.getByTestId("park-landscape-illustration")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
   });
 

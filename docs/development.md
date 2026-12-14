@@ -39,6 +39,34 @@ The connected role must be able to drop and create schemas. Use only a
 dedicated disposable database, never a shared or production database, and stop
 other application connections first.
 
+### Resetting and bootstrapping Jasper data
+
+`NODE_ENV=development pnpm db:bootstrap --confirm=<database name>` calls the
+reset script above, then creates the owner through Better Auth and imports
+`scripts/bootstrap-data/` through the organization, trail-option, trail, and
+condition-update services. All reset warnings and prerequisites apply. Stop
+the development server before running it.
+
+Supply `BOOTSTRAP_OWNER_PASSWORD` through your shell environment or an ignored
+local environment file; it must contain 8–128 characters. Passwords must not
+be committed. The owner email is `ludovic.ldoucet@gmail.com`. Configure
+`BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` as for the application.
+
+The command validates fixtures and imports before resetting, verifies owner
+sign-in and persisted organization/trail/condition data afterward, and closes
+its database connection. A failure exits nonzero; because services commit
+individually, a failed bootstrap can leave partial data. Correct the error and
+rerun the reset-and-bootstrap command.
+
+Trails are private, with dogs and bikes disabled because the fixtures do not
+provide verified allowed-use attributes. No parent hierarchy is inferred.
+Difficulty, bilingual names, statuses, and condition tags come from the
+fixtures. Condition updates are published at bootstrap time: the current
+service does not accept historical effective dates or descriptions. Source
+dates and full bilingual comments remain in the JSON files, not in the
+published update. The standalone Node.js command resolves the project's
+TypeScript imports and Next.js server-only marker without starting Next.js.
+
 ## Common commands
 
 ```sh

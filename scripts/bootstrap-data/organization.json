@@ -1,0 +1,11 @@
+{
+  "id": "parks-canada-jasper",
+  "name": "Parks Canada / Parcs Canada",
+  "targetLanguages": ["en", "fr"],
+  "website": "https://parks.canada.ca/pn-np/ab/jasper",
+  "source": {
+    "en": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/sentiers-trails/etat-sentiers-trail-conditions",
+    "fr": "https://parcs.canada.ca/pn-np/ab/jasper/activ/experience/sentiers-trails/etat-sentiers-trail-conditions",
+    "retrievedAt": "2026-12-13"
+  }
+}

@@ -15,7 +15,8 @@
     "test:api": "node --env-file-if-exists=.env.test ./node_modules/vitest/vitest.mjs run --project api --passWithNoTests",
     "test:e2e": "node --env-file-if-exists=.env.test ./node_modules/vitest/vitest.mjs run --project e2e --passWithNoTests",
     "db:generate": "drizzle-kit generate",
-    "db:reset": "node scripts/reset-database.mjs"
+    "db:reset": "node scripts/reset-database.mjs",
+    "db:bootstrap": "node scripts/bootstrap-database.mjs"
   },
   "dependencies": {
     "@next/env": "16.5.0",
