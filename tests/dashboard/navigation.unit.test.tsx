@@ -66,6 +66,22 @@ beforeEach(() => {
 });
 
 describe("dashboard modules", () => {
+  test("keeps the header and module navigation outside the scrollable content", async () => {
+    render(await dashboard({ module: "trails" }));
+    const header = screen.getByRole("banner");
+    const rail = screen.getByRole("navigation", { name: "Workspace modules" });
+    const main = screen.getByRole("main");
+
+    expect(header.parentElement).toHaveClass("h-dvh");
+    expect(header.parentElement).not.toHaveClass("flex-1");
+    expect(header).toHaveClass("shrink-0");
+    expect(rail).toHaveClass("shrink-0", "overflow-y-auto", "max-h-[35dvh]", "sm:max-h-none");
+    expect(main).toHaveClass("min-h-0", "overflow-y-auto");
+    expect(main).toHaveAttribute("tabindex", "0");
+    expect(main).not.toContainElement(header);
+    expect(main).not.toContainElement(rail);
+  });
+
   test("groups the three trail sections and shows the new modules in the rail", async () => {
     render(await dashboard({ module: "trails" }));
     const rail = within(screen.getByRole("navigation", { name: "Workspace modules" }));

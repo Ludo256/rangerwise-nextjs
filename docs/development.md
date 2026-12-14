@@ -26,6 +26,12 @@ The baseline in `src/db/baseline.sql` defines database functions, triggers,
 and policies; Drizzle defines the application schema. Keep them aligned when
 changing database behavior.
 
+For an existing database created before the role-assignment access fix, back up
+the database and apply `scripts/upgrade-role-assignment-access.sql` as the
+schema owner, with the application schema first in `search_path`, before
+deploying the updated application. The script is transactional, repeatable,
+and does not reset data. Newly initialized databases already include the fix.
+
 ### Resetting a disposable database
 
 `pnpm db:reset --confirm=<database name>` drops all non-system schemas and
@@ -49,7 +55,7 @@ the development server before running it.
 
 Supply `BOOTSTRAP_OWNER_PASSWORD` through your shell environment or an ignored
 local environment file; it must contain 8–128 characters. Passwords must not
-be committed. The owner email is `ludovic.ldoucet@gmail.com`. Configure
+be committed. The owner email is `ludovic.ldoucet.dev@gmail.com`. Configure
 `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` as for the application.
 
 The command validates fixtures and imports before resetting, verifies owner

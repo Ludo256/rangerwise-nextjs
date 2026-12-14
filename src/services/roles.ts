@@ -20,10 +20,10 @@ export async function changeCustomRole(actorId: string, change: Change): Promise
       await tx.execute(sql`select set_config('app.user_id', ${actorId}, true), set_config('app.tenant_id', ${change.tenantId}, true)`);
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${change.tenantId}, 0))`);
       const permission = change.kind === "delete" ? "roles_delete" : change.id ? "roles_update" : "roles_create";
-      const [organization] = await tx.execute<{ target_languages: string[]; allowed: boolean }>(sql`
-        select o.target_languages, organization_can(o.id, ${permission}) as allowed
-        from organizations o where o.id = ${change.tenantId}`);
-      if (!organization?.allowed) return { status: "forbidden" };
+      const [organization] = await tx.execute<{ target_languages: string[] | null; allowed: boolean }>(sql`
+        select organization_target_languages(${change.tenantId}::uuid) as target_languages,
+          organization_can(${change.tenantId}::uuid, ${permission}) as allowed`);
+      if (!organization?.allowed || !organization.target_languages) return { status: "forbidden" };
       if (!organization.target_languages.every(isLocale)) throw new Error("Organization languages are invalid.");
       if (change.kind === "delete") {
         await tx.execute(sql`delete from invitations where tenant_id = ${change.tenantId}

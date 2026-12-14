@@ -9,7 +9,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("member and role management", () => {
   const mocks = getMocks();
-  const fixture = optionIntegrationFixture("status");
+  const fixture = optionIntegrationFixture("status", true);
 
   test("creates a deduplicated batch with individually usable links and a shared role", async () => {
     const { db, tenantId, customRoleId } = fixture;

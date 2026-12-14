@@ -9,7 +9,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("permission delegation", () => {
   const mocks = getMocks();
-  const fixture = optionIntegrationFixture("status");
+  const fixture = optionIntegrationFixture("status", true);
 
   test("role creation and editing require every requested permission, including administrative permissions", async () => {
     const { db, tenantId, customRoleId } = fixture;
@@ -30,7 +30,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("permission d
       form.set("en", "Delegated");
       setRolePermissions(form, { trails_create: "any", [key]: "any" });
       expect(await updateCustomRole({ status: "idle" }, form), key).toEqual(
-        ["trails_read", "roles_create", "roles_update", "roles_delete"].includes(key)
+        ["trails_read", "roles_read", "roles_create", "roles_update", "roles_delete"].includes(key)
           ? { status: "success" } : { status: "forbidden" },
       );
     }
@@ -62,7 +62,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("permission d
     expect(await updateOrganization({ status: "idle" }, form)).toMatchObject({ status: "success" });
     form.set("kind", "role");
     expect(await updateOrganization({ status: "idle" }, form)).toEqual({ status: "success" });
+    form.set("roleId", "");
+    expect(await updateOrganization({ status: "idle" }, form)).toEqual({ status: "success" });
     await db`update roles set trails_delete = 'none' where id = ${customRoleId}`;
+    form.set("roleId", role.id);
     expect(await updateOrganization({ status: "idle" }, form)).toEqual({ status: "forbidden" });
     form.set("roleId", "");
     expect(await updateOrganization({ status: "idle" }, form)).toEqual({ status: "success" });

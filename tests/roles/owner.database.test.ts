@@ -5,7 +5,7 @@ import { permissionKeys } from "@/src/lib/role-permissions";
 import { optionDatabaseFixture } from "../trails/helpers/trail-options.database";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("owner system role", () => {
-  const fixture = optionDatabaseFixture("trail_statuses");
+  const fixture = optionDatabaseFixture("trail_statuses", true);
 
   test("normalizes owner rows, grants known permissions only, and isolates tenants", async () => {
     const { db, tenant, asActor, customRole } = fixture;
@@ -40,7 +40,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("owner system
     expect(custom.trails_create).toBe("none");
 
     const columns = await db`select column_name from information_schema.columns
-      where table_schema = current_schema() and table_name = 'roles' and column_name = any(${db(permissionKeys)})`;
+      where table_schema = current_schema() and table_name = 'roles' and column_name = any(${permissionKeys}::text[])`;
     expect(columns.map((column) => column.column_name).sort()).toEqual([...permissionKeys].sort());
   });
 

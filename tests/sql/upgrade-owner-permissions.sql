@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE OR REPLACE FUNCTION normalize_owner_permissions() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog
+LANGUAGE plpgsql
 AS $$
 DECLARE
   permission text;
@@ -14,6 +14,10 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+DO $$ BEGIN
+  EXECUTE format('ALTER FUNCTION normalize_owner_permissions() SET search_path = pg_catalog, %I', current_schema());
+END $$;
 
 DROP TRIGGER IF EXISTS roles_normalize_owner_permissions ON roles;
 CREATE TRIGGER roles_normalize_owner_permissions BEFORE INSERT OR UPDATE ON roles

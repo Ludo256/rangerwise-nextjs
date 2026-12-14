@@ -4,7 +4,7 @@ import { permissionKeys } from "@/src/lib/role-permissions";
 import { optionDatabaseFixture } from "../trails/helpers/trail-options.database";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("member and role management database policies", () => {
-  const fixture = optionDatabaseFixture("trail_statuses");
+  const fixture = optionDatabaseFixture("trail_statuses", true);
 
   test("enforces management permissions, role assignment checks and owner protection", async () => {
     const { db, tenant, customRole, asActor } = fixture;

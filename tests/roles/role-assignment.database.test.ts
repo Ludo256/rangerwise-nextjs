@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { optionDatabaseFixture } from "../trails/helpers/trail-options.database";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("role assignment database policies", () => {
-  const fixture = optionDatabaseFixture("trail_statuses");
+  const fixture = optionDatabaseFixture("trail_statuses", true);
 
   test("requires permission and protects owners and tenant boundaries at the database layer", async () => {
     const { db, tenant, customRole, asActor, status } = fixture;

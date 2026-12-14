@@ -41,6 +41,8 @@ cannot be removed or downgraded.
 Members can read the basic organization identity, required languages, and owner
 role identity needed to navigate the dashboard without general organization
 read access.
+Role assignment checks can inspect a specific target and whether a role is
+grantable without granting general role or member read access.
 
 New organizations have editable Administrator and Staff custom roles with
 identical starter permissions. Both have broad access to trail and display

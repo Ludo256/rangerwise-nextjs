@@ -55,7 +55,7 @@ describe("database bootstrap", () => {
       organizationId: "organization", ownerId: "owner", trailCount: 40,
     });
     expect(auth.api.signUpEmail).toHaveBeenCalledWith({
-      body: { email: "ludovic.ldoucet@gmail.com", password, name: "Ludovic" },
+      body: { email: "ludovic.ldoucet.dev@gmail.com", password, name: "Ludovic" },
     });
     expect(services.changeTrailOption).toHaveBeenCalledTimes(9);
     expect(services.changeTrail).toHaveBeenCalledTimes(40);

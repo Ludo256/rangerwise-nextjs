@@ -89,6 +89,9 @@ components, and do not rely on color alone to convey meaning.
 - Follow the existing spacing scale and responsive layouts. The landing page
   is more expressive; dashboard screens should prioritize scanning, density,
   and task completion.
+- Keep the dashboard header and module navigation visible while its content
+  scrolls. Allow the module navigation to scroll independently when it does not
+  fit, including on short or narrow screens.
 - Favor light backgrounds, subtle stone borders, rounded cards, and restrained
   shadows. Buttons and inputs should remain visually distinct and consistent
   with neighboring components. Do not rely on decorative imagery to explain

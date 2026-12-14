@@ -239,14 +239,12 @@ export async function changeOrganization(actorId: string, change: Mutation): Pro
       can_delete_members: boolean;
       can_manage_languages: boolean;
     }>(
-      sql`select r.name as role, organization_can(m.tenant_id, 'roles_assign') as can_assign,
-          organization_can(m.tenant_id, 'organization_members_create') as can_create_members,
-          organization_can(m.tenant_id, 'organization_members_delete') as can_delete_members,
-          organization_can(m.tenant_id, 'organizations_manage_required_languages') as can_manage_languages
-        from organization_memberships m
-        join user_roles ur on ur.tenant_id = m.tenant_id and ur.user_id = m.user_id
-        join roles r on r.tenant_id = ur.tenant_id and r.id = ur.role_id
-        where m.tenant_id = ${change.tenantId} and m.user_id = ${actorId}`,
+      sql`select case when d.is_owner then 'owner' else null end as role,
+          organization_can(d.id, 'roles_assign') as can_assign,
+          organization_can(d.id, 'organization_members_create') as can_create_members,
+          organization_can(d.id, 'organization_members_delete') as can_delete_members,
+          organization_can(d.id, 'organizations_manage_required_languages') as can_manage_languages
+        from organization_dashboard_info(${change.tenantId}::uuid) d`,
     );
     if (!actor) return { status: "forbidden" };
     if (change.kind === "languages") {
@@ -280,8 +278,9 @@ export async function changeOrganization(actorId: string, change: Mutation): Pro
       if (change.roleId) {
         if (!actor.can_assign) return { status: "forbidden" };
         if (!uuidPattern.test(change.roleId)) return { status: "invalid" };
-        const [role] = await tx.execute<{ allowed: boolean }>(sql`select organization_can_grant_permissions(r.tenant_id, to_jsonb(r)) as allowed
-          from roles r where r.tenant_id = ${change.tenantId} and r.id = ${change.roleId} and r.name is null`);
+        const [role] = await tx.execute<{ allowed: boolean }>(sql`
+          select allowed from organization_assignable_role(${change.tenantId}::uuid, ${change.roleId}::uuid)
+          where name is null`);
         if (!role) return { status: "invalid" };
         if (!role.allowed) return { status: "forbidden" };
       }
@@ -314,10 +313,7 @@ export async function changeOrganization(actorId: string, change: Mutation): Pro
     } else if (change.kind === "role") {
       if (!actor.can_assign) return { status: "forbidden" };
       const [target] = await tx.execute<{ role: string | null; role_id: string | null }>(
-        sql`select r.name as role, r.id as role_id from organization_memberships m
-          left join user_roles ur on ur.tenant_id = m.tenant_id and ur.user_id = m.user_id
-          left join roles r on r.tenant_id = ur.tenant_id and r.id = ur.role_id
-          where m.tenant_id = ${change.tenantId} and m.user_id = ${change.userId}`,
+        sql`select role, role_id from organization_assignment_target(${change.tenantId}::uuid, ${change.userId})`,
       );
       if (!target || (target.role === "owner" && actor.role !== "owner")) return { status: "forbidden" };
       if (target.role_id === change.roleId) return { status: "success" };
@@ -327,8 +323,8 @@ export async function changeOrganization(actorId: string, change: Mutation): Pro
       }
       if (change.roleId) {
         if (!uuidPattern.test(change.roleId)) return { status: "invalid" };
-        const [role] = await tx.execute<{ allowed: boolean; name: string | null }>(sql`select r.name, organization_can_grant_permissions(r.tenant_id, to_jsonb(r)) as allowed
-          from roles r where r.tenant_id = ${change.tenantId} and r.id = ${change.roleId}`);
+        const [role] = await tx.execute<{ allowed: boolean; name: string | null }>(sql`
+          select name, allowed from organization_assignable_role(${change.tenantId}::uuid, ${change.roleId}::uuid)`);
         if (!role) return { status: "invalid" };
         if (role.name === "owner" && actor.role !== "owner") return { status: "invalid" };
         if (role.name === "owner" && change.userId === actorId) return { status: "forbidden" };
@@ -349,9 +345,7 @@ export async function changeOrganization(actorId: string, change: Mutation): Pro
     } else {
       if (!change.userId) return { status: "invalid" };
       const [target] = await tx.execute<{ role: string | null }>(
-        sql`select r.name as role from organization_memberships m
-          left join user_roles ur on ur.tenant_id = m.tenant_id and ur.user_id = m.user_id
-          left join roles r on r.tenant_id = ur.tenant_id and r.id = ur.role_id
+        sql`select organization_user_role(m.tenant_id, m.user_id) as role from organization_memberships m
           where m.tenant_id = ${change.tenantId} and m.user_id = ${change.userId}`,
       );
       if (!target || !actor.can_delete_members || (target.role === "owner" && actor.role !== "owner")) {

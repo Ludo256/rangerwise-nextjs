@@ -35,6 +35,7 @@ describe("Modal", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Edit trail" });
     const content = screen.getByText("Details").closest(".overflow-y-auto");
+    if (!(content instanceof HTMLElement)) throw new Error("Scrollable modal content not found");
     expect(dialog).toHaveClass("overflow-visible");
     expect(content).toHaveClass("max-h-[90vh]", "overflow-y-auto");
     expect(dialog).toContainElement(content);

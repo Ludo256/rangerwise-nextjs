@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import postgres from "postgres";
-import { afterAll, beforeAll } from "vitest";
+import { afterAll, beforeAll, beforeEach } from "vitest";
+import { permissionKeys } from "@/src/lib/role-permissions";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
-export function optionDatabaseFixture(table: "trail_statuses" | "trail_condition_tags") {
+export function optionDatabaseFixture(table: "trail_statuses" | "trail_condition_tags", resetPermissions = false) {
   const suffix = randomUUID().replaceAll("-", "");
   const schema = `trail_status_test_${suffix}`;
   const role = `trail_status_app_${suffix}`;
@@ -51,6 +52,12 @@ export function optionDatabaseFixture(table: "trail_statuses" | "trail_condition
     await db`insert into user_roles (tenant_id, user_id, role_id) values (${tenant}, 'member', ${customRole})`;
     await db`insert into ${db(table)} (id, tenant_id, name_id) values (${status}, ${tenant}, ${statusName})`;
   }, 30000);
+
+  beforeEach(async () => {
+    if (resetPermissions) {
+      await db.unsafe(`update roles set ${permissionKeys.map((key) => `"${key}" = 'none'`).join(", ")} where id = $1`, [customRole]);
+    }
+  });
 
   afterAll(async () => {
     if (db) await db.end();

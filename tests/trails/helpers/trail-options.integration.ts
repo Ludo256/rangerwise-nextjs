@@ -5,10 +5,11 @@ import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, vi } from "vitest";
 import { getMocks } from "./option-action-mocks";
 import { updateTrailOption } from "@/app/actions/trails/options";
+import { permissionKeys } from "@/src/lib/role-permissions";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
-export function optionIntegrationFixture(type: "status" | "condition") {
+export function optionIntegrationFixture(type: "status" | "condition", resetPermissions = false) {
   const mocks = getMocks();
   const table = type === "status" ? "trail_statuses" : "trail_condition_tags";
   const suffix = randomUUID().replaceAll("-", "");
@@ -52,9 +53,12 @@ export function optionIntegrationFixture(type: "status" | "condition") {
     await db`insert into user_roles (tenant_id, user_id, role_id) values (${tenantId}, 'member', ${customRoleId})`;
   }, 30000);
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
     mocks.requireSession.mockResolvedValue({ user: { id: "owner" } });
+    if (resetPermissions) {
+      await db.unsafe(`update roles set ${permissionKeys.map((key) => `"${key}" = 'none'`).join(", ")} where id = $1`, [customRoleId]);
+    }
   });
 
   afterAll(async () => {

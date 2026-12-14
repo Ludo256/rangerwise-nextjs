@@ -8,7 +8,7 @@ import { setRolePermissions } from "./role-permissions-form";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("role assignment permission", () => {
   const mocks = getMocks();
-  const fixture = optionIntegrationFixture("status");
+  const fixture = optionIntegrationFixture("status", true);
 
   test("owners can grant and revoke the permission on custom roles", async () => {
     const form = new FormData();

@@ -344,8 +344,8 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-stone-50 text-stone-900">
-      <header className="border-b border-stone-200 bg-white shadow-sm shadow-emerald-950/5">
+    <div className="flex h-dvh min-h-0 flex-col bg-stone-50 text-stone-900">
+      <header className="relative z-20 shrink-0 border-b border-stone-200 bg-white shadow-sm shadow-emerald-950/5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 sm:px-8">
           <Brand />
           <div className="flex min-w-0 flex-wrap items-center gap-3">
@@ -360,10 +360,10 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
           </div>
         </div>
       </header>
-      <div className="flex flex-1 flex-col sm:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
         <nav
           aria-label={text.workspaceModules}
-          className="border-b border-stone-200 bg-white sm:w-28 sm:shrink-0 sm:border-r sm:border-b-0"
+          className="max-h-[35dvh] shrink-0 overflow-y-auto border-b border-stone-200 bg-white sm:max-h-none sm:w-28 sm:border-r sm:border-b-0"
         >
           <NavRailList>
             {visibleModules.map((module) => {
@@ -396,7 +396,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
             })}
           </NavRailList>
         </nav>
-        <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-5 py-8 sm:px-10 sm:py-12">
+        <main tabIndex={0} className="mx-auto min-h-0 w-full max-w-6xl min-w-0 flex-1 overflow-y-auto px-5 py-8 sm:px-10 sm:py-12">
           {organizationView && selectedModule.id === "trails" ? (
             <section aria-labelledby="module-heading">
               <h1 id="module-heading" className="text-2xl font-semibold tracking-tight">{text.trails}</h1>

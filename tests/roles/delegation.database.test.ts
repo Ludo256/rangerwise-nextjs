@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { describe, expect, test } from "vitest";
 import { permissionKeys } from "@/src/lib/role-permissions";
 import { optionDatabaseFixture } from "../trails/helpers/trail-options.database";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("permission delegation database policies", () => {
-  const fixture = optionDatabaseFixture("trail_statuses");
+  const fixture = optionDatabaseFixture("trail_statuses", true);
 
   test("rejects every permission the actor lacks and allows held permissions", async () => {
     const { db, tenant, customRole, asActor } = fixture;
@@ -14,7 +15,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("permission d
       const [result] = await asActor("member", (tx) => tx`
         select organization_can_grant_permissions(${tenant}, jsonb_build_object(${key}::text, 'any')) as allowed`);
       expect(result.allowed, key).toBe(
-        ["roles_create", "roles_update", "roles_delete", "trails_create", "trails_read"].includes(key),
+        ["roles_create", "roles_update", "roles_delete", "roles_read", "trails_create", "trails_read"].includes(key),
       );
       const [owner] = await asActor("owner", (tx) => tx`
         select organization_can_grant_permissions(${tenant}, jsonb_build_object(${key}::text, 'any')) as allowed`);
@@ -60,5 +61,38 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("permission d
     await db`update roles set trails_create = 'none' where id = ${customRole}`;
     await expect(asActor("member", (tx) => tx`
       update user_roles set role_id = ${role.id} where tenant_id = ${tenant} and user_id = 'target'`)).rejects.toThrow();
+  });
+
+  test("limits targeted assignment checks to authorized members and the current tenant", async () => {
+    const { db, tenant, customRole, asActor } = fixture;
+    await db`update roles set roles_assign = 'any' where id = ${customRole}`;
+    expect(await asActor("member", (tx) => tx`select * from roles where tenant_id = ${tenant}`)).toHaveLength(0);
+    expect(await asActor("member", (tx) => tx`select * from organization_assignable_role(${tenant}, ${customRole})`))
+      .toEqual([{ name: null, allowed: true }]);
+    expect(await asActor("member", (tx) => tx`select * from organization_assignment_target(${tenant}, 'owner')`))
+      .toMatchObject([{ role: "owner" }]);
+    expect(await asActor("outsider", (tx) => tx`select * from organization_assignable_role(${tenant}, ${customRole})`)).toHaveLength(0);
+    expect(await asActor("outsider", (tx) => tx`select * from organization_assignment_target(${tenant}, 'owner')`)).toHaveLength(0);
+    expect(await asActor("member", (tx) => tx`select * from organization_assignable_role(${randomUUID()}, ${customRole})`)).toHaveLength(0);
+    expect(await asActor("member", (tx) => tx`select * from organization_assignment_target(${randomUUID()}, 'owner')`)).toHaveLength(0);
+  });
+
+  test("upgrades existing assignment policies without resetting data", async () => {
+    const { db, tenant, customRole, asActor } = fixture;
+    const upgrade = await readFile("scripts/upgrade-role-assignment-access.sql", "utf8");
+    await db.unsafe(upgrade).simple();
+    await db.unsafe(upgrade).simple();
+    await db`insert into "user" (id, name, email) values ('upgrade-target', 'Upgrade target', 'upgrade-target@example.test')`;
+    await db`insert into organization_memberships (tenant_id, user_id) values (${tenant}, 'upgrade-target')`;
+    await db`update roles set roles_assign = 'any', organization_members_create = 'any' where id = ${customRole}`;
+    expect(await asActor("member", (tx) => tx`select * from organization_assignable_role(${tenant}, ${customRole})`))
+      .toEqual([{ name: null, allowed: true }]);
+    await asActor("member", (tx) => tx`insert into user_roles (tenant_id, user_id, role_id)
+      values (${tenant}, 'upgrade-target', ${customRole})`);
+    await asActor("member", (tx) => tx`insert into invitations
+      (tenant_id, email, role_id, token_hash, invited_by, expires_at)
+      values (${tenant}, 'upgrade@example.test', ${customRole}, ${randomUUID()}, 'member', now() + interval '1 day')`);
+    expect(await db`select role_id from user_roles where tenant_id = ${tenant} and user_id = 'upgrade-target'`)
+      .toEqual([{ role_id: customRole }]);
   });
 });
