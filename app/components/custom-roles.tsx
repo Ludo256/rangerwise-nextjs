@@ -28,6 +28,7 @@ function permissionLabels(text: (typeof translations)[Locale]) {
     trail_condition_tags: text.commentLabels,
     trail_condition_updates: text.trailConditionReports,
     trail_statuses: text.reportStatuses,
+    trail_usages: text.trailUsages,
     trail_reports: text.publicObservations,
     roads: text.roads,
     road_condition_tags: text.roadConditionTags,

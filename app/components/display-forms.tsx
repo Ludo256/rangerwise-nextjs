@@ -43,7 +43,6 @@ function DisplayForm({ tenantId, languages, trails, display, canSave, onDirty, o
     showStatus: display?.showStatus ?? true, showComments: display?.showComments ?? false,
     showDescription: display?.showDescription ?? false, showLastUpdated: display?.showLastUpdated ?? true,
     showDifficulty: display?.showDifficulty ?? false, showDogsAllowed: display?.showDogsAllowed ?? false,
-    showBikesAllowed: display?.showBikesAllowed ?? false,
   });
   const [isPublic, setIsPublic] = useState(display?.isPublic ?? true);
   const [trailIds, setTrailIds] = useState(() => (display?.trailIds ?? []).filter((id) => byId.has(id)));
@@ -55,7 +54,7 @@ function DisplayForm({ tenantId, languages, trails, display, canSave, onDirty, o
   const flagLabels: Record<DisplayField, string> = {
     showStatus: text.reportStatus, showComments: text.conditionLabels, showDescription: text.displayDescriptionField,
     showLastUpdated: text.lastUpdated, showDifficulty: text.trailDifficulty,
-    showDogsAllowed: text.dogsAllowed, showBikesAllowed: text.bikesAllowed,
+    showDogsAllowed: text.dogsAllowed,
   };
   const available = trails.filter((trail) => !trailIds.includes(trail.id));
 

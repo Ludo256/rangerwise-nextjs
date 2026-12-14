@@ -84,8 +84,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("condition ap
     expect(await submit(form("reportOptionSave"))).toEqual({ status: "success" });
     const [option] = await db`select id, name_id from ${db(table)} where tenant_id = ${tenantId}`;
     const [trailName] = await db`insert into multilingual_texts (tenant_id, en) values (${tenantId}, 'Trail') returning id`;
-    const [trail] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${tenantId}, ${trailName.id}, 'easy', true, false, false) returning id`;
+    const [trail] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${tenantId}, ${trailName.id}, 'easy', true, false) returning id`;
     const [status] = await db`with name as (insert into multilingual_texts (tenant_id, en) values (${tenantId}, 'Status') returning id)
       insert into trail_statuses (tenant_id, name_id) select ${tenantId}, id from name returning id`;
     const [action] = await db`insert into scheduled_actions (tenant_id, trail_id, effective_at)

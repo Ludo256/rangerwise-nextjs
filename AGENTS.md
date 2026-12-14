@@ -1,3 +1,11 @@
+## Pre-launch development
+
+The app is not live. Do not design or request data migrations, backward
+compatibility, or legacy API support for existing app behavior unless the user
+explicitly asks for them. Change the current implementation and database
+baseline directly when needed. This does not authorize resetting or deleting
+any existing database; follow the repository's database safety procedures.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

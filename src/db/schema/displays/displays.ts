@@ -34,7 +34,6 @@ export const displays = pgTable.withRLS(
     showLastUpdated: boolean("show_last_updated").notNull(),
     showDifficulty: boolean("show_difficulty").notNull(),
     showDogsAllowed: boolean("show_dogs_allowed").notNull(),
-    showBikesAllowed: boolean("show_bikes_allowed").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

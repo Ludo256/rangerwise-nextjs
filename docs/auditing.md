@@ -8,7 +8,9 @@ The database maintains two audit streams:
 - **Data changes** in `data_audit_events`, captured by PostgreSQL triggers in
   the same transaction as the write. Coverage includes user preferences,
   organizations and membership, roles and invitations, trails and their
-  condition history, displays, and trail reports and public-report settings.
+  condition history, trail usages and assignments, displays, and trail reports
+  and public-report settings. Usage icon SVG content is included in audit
+  records.
 - **Authentication activity** in `authentication_audit_events`, recorded by
   the HTTP authentication route for sign-up, sign-in, sign-out, password
   operations, and session revocation.

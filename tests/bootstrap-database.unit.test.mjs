@@ -61,7 +61,7 @@ describe("database bootstrap", () => {
     expect(services.changeTrail).toHaveBeenCalledTimes(40);
     expect(services.createTrailConditionUpdate).toHaveBeenCalledTimes(40);
     expect(services.changeTrail.mock.calls.every(([, change]) =>
-      !change.isPublic && !change.dogsAllowed && !change.bikesAllowed && change.parentId === null)).toBe(true);
+      !change.isPublic && !change.dogsAllowed && change.parentId === null)).toBe(true);
     const closed = services.createTrailConditionUpdate.mock.calls[17];
     expect(closed[3]).toBe("option-1");
     expect(closed[4]).toBe("replace");

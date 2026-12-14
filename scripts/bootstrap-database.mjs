@@ -6,7 +6,8 @@ import { registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = new URL("../", import.meta.url);
-const ownerEmail = "ludovic.ldoucet@gmail.com";
+const ownerEmail = "ludovic.ldoucet.dev@gmail.com";
+const ownerPassword = "123123123";
 
 export async function loadBootstrapData() {
   const read = async (name) => JSON.parse(await readFile(new URL(`bootstrap-data/${name}.json`, import.meta.url), "utf8"));
@@ -94,7 +95,7 @@ export async function bootstrapOrganization(data, password, auth, services) {
   for (const trail of data.trails) {
     const result = requireSuccess(await services.changeTrail(user.id, {
       kind: "save", tenantId: organizationId, id: null, parentId: null,
-      ...trail.name, difficulty: trail.difficulty, dogsAllowed: false, bikesAllowed: false, isPublic: false,
+      ...trail.name, difficulty: trail.difficulty, dogsAllowed: false, isPublic: false,
     }), `Creating trail ${trail.id}`);
     if (!result.trailId) throw new Error(`Creating trail ${trail.id} returned no ID.`);
     trailIds.set(trail.id, result.trailId);
@@ -123,7 +124,7 @@ export async function bootstrapOrganization(data, password, auth, services) {
   for (const trail of data.trails) {
     const actual = saved.trails.find((item) => item.id === trailIds.get(trail.id));
     if (!actual || actual.en !== trail.name.en || actual.fr !== trail.name.fr ||
-        actual.difficulty !== trail.difficulty || actual.isPublic || actual.dogsAllowed || actual.bikesAllowed) {
+        actual.difficulty !== trail.difficulty || actual.isPublic || actual.dogsAllowed) {
       throw new Error(`Bootstrap trail verification failed: ${trail.id}.`);
     }
     const current = await services.getTrailConditionUpdateData(user.id, organizationId, actual.id);
@@ -169,9 +170,9 @@ async function main() {
   if (process.argv.length !== 3 || !/^--confirm=.+$/.test(process.argv[2])) {
     throw new Error("Pass --confirm=<database name> to reset and bootstrap the database.");
   }
-  const password = process.env.BOOTSTRAP_OWNER_PASSWORD;
+  const password = ownerPassword;
   if (!password || password.length < 8 || password.length > 128) {
-    throw new Error("BOOTSTRAP_OWNER_PASSWORD must be set to 8–128 characters.");
+    throw new Error("ownerPassword must be set to 8–128 characters.");
   }
   if (!process.env.BETTER_AUTH_URL || !process.env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET.length < 32) {
     throw new Error("BETTER_AUTH_URL and BETTER_AUTH_SECRET (at least 32 characters) must be configured.");

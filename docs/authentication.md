@@ -38,6 +38,9 @@ subject to those policies. Create, update, and delete permissions imply read
 access to that resource. Role management and role assignment are separate
 permissions; actors cannot grant permissions they do not hold. The last owner
 cannot be removed or downgraded.
+Members can read the basic organization identity, required languages, and owner
+role identity needed to navigate the dashboard without general organization
+read access.
 
 ## Public trail reports
 

@@ -15,14 +15,13 @@ export type Trail = {
   fr: string | null;
   difficulty: TrailDifficulty;
   dogsAllowed: boolean;
-  bikesAllowed: boolean;
   isPublic: boolean;
 };
 export type TrailReadResult = { status: "forbidden" } | { status: "success"; trails: Trail[] };
 export type TrailActionState = { status: "idle" | "success" | "invalid" | "forbidden" | "conflict" | "error"; trailId?: string };
 type TrailChange =
   | { kind: "archive"; tenantId: string; id: string }
-  | { kind: "save"; tenantId: string; id: string | null; parentId: string | null; en: string; fr: string; difficulty: string; dogsAllowed: boolean; bikesAllowed: boolean; isPublic: boolean };
+  | { kind: "save"; tenantId: string; id: string | null; parentId: string | null; en: string; fr: string; difficulty: string; dogsAllowed: boolean; isPublic: boolean };
 
 export async function getTrails(userId: string, tenantId: string): Promise<TrailReadResult> {
   if (!uuidPattern.test(tenantId)) return { status: "forbidden" };
@@ -34,7 +33,7 @@ export async function getTrails(userId: string, tenantId: string): Promise<Trail
     if (!access?.allowed) return { status: "forbidden" };
     const rows = await tx.execute<Trail>(sql`
       select t.id, t.parent_id as "parentId", n.en, n.fr, t.difficulty,
-        t.dogs_allowed as "dogsAllowed", t.bikes_allowed as "bikesAllowed", t.is_public as "isPublic"
+        t.dogs_allowed as "dogsAllowed", t.is_public as "isPublic"
       from trails t join multilingual_texts n on n.tenant_id = t.tenant_id and n.id = t.name_id
       join organization_memberships m on m.tenant_id = t.tenant_id and m.user_id = ${userId}
       where t.tenant_id = ${tenantId} and t.archived_at is null
@@ -57,9 +56,9 @@ export async function changeTrail(actorId: string, change: TrailChange): Promise
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${change.tenantId}, 0))`);
     const permission = change.kind === "archive" ? "trails_delete" : change.id ? "trails_update" : "trails_create";
     const [actor] = await tx.execute<{ allowed: boolean; target_languages: string[] }>(sql`
-      select organization_can(o.id, ${permission}) as allowed, o.target_languages from organizations o
-      join organization_memberships m on m.tenant_id = o.id and m.user_id = ${actorId}
-      where o.id = ${change.tenantId}`);
+      select organization_can(m.tenant_id, ${permission}) as allowed,
+        organization_target_languages(m.tenant_id) as target_languages from organization_memberships m
+      where m.tenant_id = ${change.tenantId} and m.user_id = ${actorId}`);
     if (!actor?.allowed) return { status: "forbidden" };
     if (!actor.target_languages.every(isLocale)) throw new Error("Organization languages are invalid.");
 
@@ -99,7 +98,7 @@ export async function changeTrail(actorId: string, change: TrailChange): Promise
       await tx.execute(sql`update multilingual_texts set en = ${names.en || null}, fr = ${names.fr || null}
         where tenant_id = ${change.tenantId} and id = (select name_id from trails where tenant_id = ${change.tenantId} and id = ${change.id})`);
       await tx.execute(sql`update trails set parent_id = ${change.parentId}, difficulty = ${change.difficulty},
-        dogs_allowed = ${change.dogsAllowed}, bikes_allowed = ${change.bikesAllowed}, is_public = ${change.isPublic}, updated_at = now()
+        dogs_allowed = ${change.dogsAllowed}, is_public = ${change.isPublic}, updated_at = now()
         where tenant_id = ${change.tenantId} and id = ${change.id}`);
     } else {
       const nameId = randomUUID();
@@ -107,8 +106,8 @@ export async function changeTrail(actorId: string, change: TrailChange): Promise
         insert into multilingual_texts (id, tenant_id, en, fr)
         values (${nameId}, ${change.tenantId}, ${names.en || null}, ${names.fr || null})`);
       const [created] = await tx.execute<{ id: string }>(sql`
-        insert into trails (tenant_id, name_id, parent_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-        values (${change.tenantId}, ${nameId}, ${change.parentId}, ${change.difficulty}, ${change.dogsAllowed}, ${change.bikesAllowed}, ${change.isPublic}) returning id`);
+        insert into trails (tenant_id, name_id, parent_id, difficulty, dogs_allowed, is_public)
+        values (${change.tenantId}, ${nameId}, ${change.parentId}, ${change.difficulty}, ${change.dogsAllowed}, ${change.isPublic}) returning id`);
       if (!created) throw new Error("Trail could not be created.");
       return { status: "success", trailId: created.id };
     }

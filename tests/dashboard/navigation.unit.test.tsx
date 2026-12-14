@@ -7,6 +7,7 @@ import { permissionKeys, type Permission, type Permissions } from "@/src/lib/rol
 const mocks = vi.hoisted(() => ({
   getOrganizationView: vi.fn(),
   getTrails: vi.fn(),
+  getUsageData: vi.fn(),
   getTrailConditionUpdateData: vi.fn(),
   notFound: vi.fn(() => { throw new Error("not found"); }),
   redirect: vi.fn((url: string) => { throw new Error(`redirect:${url}`); }),
@@ -17,6 +18,7 @@ vi.mock("@/src/lib/auth-guard", () => ({ getSession: async () => ({ user: { id: 
 vi.mock("@/src/lib/user-preferences", () => ({ getCurrentDisplayLanguage: async () => "en" }));
 vi.mock("@/src/services/organizations", () => ({ hasOrganization: async () => true, getOrganizationView: mocks.getOrganizationView }));
 vi.mock("@/src/services/trails/trails", () => ({ getTrails: mocks.getTrails }));
+vi.mock("@/src/services/trails/trail-usages", () => ({ getUsageData: mocks.getUsageData }));
 vi.mock("@/src/services/trails/trail-condition-updates", () => ({ getTrailConditionUpdateData: mocks.getTrailConditionUpdateData }));
 vi.mock("@/src/services/displays/displays", () => ({ getDisplays: vi.fn() }));
 vi.mock("@/app/components/user-preferences-menu", () => ({ UserPreferencesMenu: () => null }));
@@ -59,6 +61,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   setPermissions(["trails_read", "trail_condition_updates_read", "trail_statuses_read", "trail_condition_tags_read", "displays_read"]);
   mocks.getTrails.mockResolvedValue({ status: "success", trails: [] });
+  mocks.getUsageData.mockResolvedValue({ status: "success", usages: [], assignments: [] });
   mocks.getTrailConditionUpdateData.mockResolvedValue({ invalidSelection: false, accessDenied: false });
 });
 
@@ -105,6 +108,15 @@ describe("dashboard modules", () => {
     const tabs = within(screen.getByRole("navigation", { name: "Trail sections" }));
     expect(tabs.getAllByRole("link")).toHaveLength(1);
     expect(tabs.getByRole("link", { name: "Report options" })).toHaveAttribute("aria-current", "page");
+  });
+
+  test("permits usage-options-only users and hides other trail sections", async () => {
+    setPermissions(["trail_usages_read"]);
+    await expect(dashboard({ module: "trails" })).rejects.toThrow("redirect:/dashboard?module=trails&organization=tenant&section=usage-options");
+    render(await dashboard({ module: "trails", section: "usage-options" }));
+    const tabs = within(screen.getByRole("navigation", { name: "Trail sections" }));
+    expect(tabs.getAllByRole("link")).toHaveLength(1);
+    expect(tabs.getByRole("link", { name: "Trail usages" })).toHaveAttribute("aria-current", "page");
   });
 
   test("preserves report option filters when switching organizations", async () => {

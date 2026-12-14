@@ -17,8 +17,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail condit
       trail_statuses_read = 'any', trail_condition_tags_read = 'any' where id = ${fixture.customRoleId}`;
     const [trailName] = await db`insert into multilingual_texts (tenant_id, en)
       values (${fixture.tenantId}, 'Trail') returning id`;
-    const [trail] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${fixture.tenantId}, ${trailName.id}, 'easy', true, false, true) returning id`;
+    const [trail] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${fixture.tenantId}, ${trailName.id}, 'easy', true, true) returning id`;
     const [status] = await db`with name as (
       insert into multilingual_texts (tenant_id, en) values (${fixture.tenantId}, 'Open') returning id
     ) insert into trail_statuses (tenant_id, name_id) select ${fixture.tenantId}, id from name returning id`;
@@ -73,8 +73,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail condit
 
   test("bulk updates retain each trail's own snapshot, replace and clear tags, and preserve history", async () => {
     const [name] = await fixture.db`insert into multilingual_texts (tenant_id, en) values (${fixture.tenantId}, 'Second') returning id`;
-    const [second] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${fixture.tenantId}, ${name.id}, 'easy', false, false, false) returning id`;
+    const [second] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${fixture.tenantId}, ${name.id}, 'easy', false, false) returning id`;
     const [otherStatus] = await fixture.db`with name as (insert into multilingual_texts (tenant_id, en)
       values (${fixture.tenantId}, 'Closed') returning id)
       insert into trail_statuses (tenant_id, name_id) select ${fixture.tenantId}, id from name returning id`;
@@ -113,18 +113,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail condit
 
   test("rejects malformed, foreign, archived and incomplete bulk selections without publishing any rows", async () => {
     const [name] = await fixture.db`insert into multilingual_texts (tenant_id, en) values (${fixture.tenantId}, 'Uninitialized') returning id`;
-    const [uninitialized] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${fixture.tenantId}, ${name.id}, 'easy', false, false, false) returning id`;
+    const [uninitialized] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${fixture.tenantId}, ${name.id}, 'easy', false, false) returning id`;
     const [foreignName] = await fixture.db`insert into multilingual_texts (tenant_id, en) values (${fixture.otherTenantId}, 'Foreign') returning id`;
-    const [foreignTrail] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${fixture.otherTenantId}, ${foreignName.id}, 'easy', false, false, false) returning id`;
+    const [foreignTrail] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${fixture.otherTenantId}, ${foreignName.id}, 'easy', false, false) returning id`;
     const [foreignStatusName] = await fixture.db`insert into multilingual_texts (tenant_id, en) values (${fixture.otherTenantId}, 'Foreign status') returning id`;
     const [foreignStatus] = await fixture.db`insert into trail_statuses (tenant_id, name_id) values (${fixture.otherTenantId}, ${foreignStatusName.id}) returning id`;
     const [foreignTagName] = await fixture.db`insert into multilingual_texts (tenant_id, en) values (${fixture.otherTenantId}, 'Foreign tag') returning id`;
     const [foreignTag] = await fixture.db`insert into trail_condition_tags (tenant_id, name_id) values (${fixture.otherTenantId}, ${foreignTagName.id}) returning id`;
     const [archivedName] = await fixture.db`insert into multilingual_texts (tenant_id, en) values (${fixture.tenantId}, 'Archived') returning id`;
-    const [archived] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public, archived_at)
-      values (${fixture.tenantId}, ${archivedName.id}, 'easy', false, false, false, now()) returning id`;
+    const [archived] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public, archived_at)
+      values (${fixture.tenantId}, ${archivedName.id}, 'easy', false, false, now()) returning id`;
     const before = await fixture.db`select id from trail_condition_updates where tenant_id = ${fixture.tenantId}`;
     const actionBefore = await fixture.db`select id from scheduled_actions where tenant_id = ${fixture.tenantId}`;
     for (const ids of [[trailId, foreignTrail.id], [trailId, archived.id], [trailId, randomUUID()]]) {
@@ -150,8 +150,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail condit
 
   test("rolls back all rows for every trail when a later insert fails", async () => {
     const [name] = await fixture.db`insert into multilingual_texts (tenant_id, en) values (${fixture.tenantId}, 'Rollback') returning id`;
-    const [second] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${fixture.tenantId}, ${name.id}, 'easy', false, false, false) returning id`;
+    const [second] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${fixture.tenantId}, ${name.id}, 'easy', false, false) returning id`;
     const countRows = async () => {
       const [counts] = await fixture.db`select
         (select count(*)::int from scheduled_actions where tenant_id = ${fixture.tenantId}) as actions,
@@ -177,8 +177,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail condit
 
   test("orders equal effective timestamps by action sequence", async () => {
     const [name] = await fixture.db`insert into multilingual_texts (tenant_id, en) values (${fixture.tenantId}, 'Ordering') returning id`;
-    const [trail] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${fixture.tenantId}, ${name.id}, 'easy', false, false, true) returning id`;
+    const [trail] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${fixture.tenantId}, ${name.id}, 'easy', false, true) returning id`;
     const [status] = await fixture.db`with name as (insert into multilingual_texts (tenant_id, en)
       values (${fixture.tenantId}, 'Later') returning id)
       insert into trail_statuses (tenant_id, name_id) select ${fixture.tenantId}, id from name returning id`;

@@ -142,9 +142,9 @@ export async function changeTrailOption(
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${change.tenantId}, 0))`);
       const permission = `${change.type === "status" ? "trail_statuses" : "trail_condition_tags"}_${change.operation === "delete" ? "delete" : change.id ? "update" : "create"}`;
       const [actor] = await tx.execute<{ allowed: boolean; target_languages: string[] }>(sql`
-        select organization_can(o.id, ${permission}) as allowed, o.target_languages from organizations o
-        join organization_memberships m on m.tenant_id = o.id and m.user_id = ${actorId}
-        where o.id = ${change.tenantId}`);
+        select organization_can(m.tenant_id, ${permission}) as allowed,
+          organization_target_languages(m.tenant_id) as target_languages from organization_memberships m
+        where m.tenant_id = ${change.tenantId} and m.user_id = ${actorId}`);
       if (!actor?.allowed) return { status: "forbidden" };
       if (!actor.target_languages.every(isLocale)) throw new Error("Organization languages are invalid.");
 

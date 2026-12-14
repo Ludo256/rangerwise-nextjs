@@ -20,14 +20,13 @@ export async function updateTrail(_previous: TrailActionState, formData: FormDat
       const fr = formData.get("fr");
       const difficulty = formData.get("difficulty");
       const dogs = formData.get("dogsAllowed");
-      const bikes = formData.get("bikesAllowed");
       const visibility = formData.get("isPublic");
       if (typeof parentId !== "string" || typeof en !== "string" || typeof fr !== "string" ||
           typeof difficulty !== "string" || (dogs !== "yes" && dogs !== "no") ||
-          (bikes !== "yes" && bikes !== "no") || (visibility !== "yes" && visibility !== "no")) return { status: "invalid" };
+          (visibility !== "yes" && visibility !== "no")) return { status: "invalid" };
       result = await changeTrail(session.user.id, {
         kind, tenantId, id: id || null, parentId: parentId || null, en, fr, difficulty,
-        dogsAllowed: dogs === "yes", bikesAllowed: bikes === "yes", isPublic: visibility === "yes",
+        dogsAllowed: dogs === "yes", isPublic: visibility === "yes",
       });
     } else return { status: "invalid" };
     if (result.status === "success") revalidatePath("/dashboard");

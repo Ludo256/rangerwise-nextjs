@@ -148,7 +148,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail update
     const [staffName] = await db`insert into multilingual_texts (tenant_id, en) values (${tenantId}, 'Read only') returning id`;
     const [staffRole] = await db`insert into roles
       (tenant_id, name_id, trails_read, trail_condition_updates_read, trail_statuses_read, trail_condition_tags_read)
-      values (${tenantId}, ${staffName.id}, true, true, true, true) returning id`;
+      values (${tenantId}, ${staffName.id}, 'any', 'any', 'any', 'any') returning id`;
     await db`insert into user_roles (tenant_id, user_id, role_id) values (${tenantId}, ${member.id}, ${staffRole.id})`;
   }, 90000);
 
@@ -269,7 +269,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail update
     const root = "/api/trails";
     const query = `?tenantId=${tenantId}`;
     const body = { tenantId, parentId: null, en: "API trail", fr: "Sentier API",
-      difficulty: "easy", dogsAllowed: true, bikesAllowed: false, isPublic: false };
+      difficulty: "easy", dogsAllowed: true, isPublic: false };
     const write = (method: string, value: unknown, cookie = ownerCookie) => ({
       method, headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(value),
     });
@@ -320,8 +320,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail update
   test("trail condition updates enforce permissions and publish tagged history over HTTP", async () => {
     if (!db) throw new Error("API test database is not initialized.");
     const [name] = await db`insert into multilingual_texts (tenant_id, en) values (${tenantId}, 'API trail') returning id`;
-    const [trail] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${tenantId}, ${name.id}, 'easy', true, false, false) returning id`;
+    const [trail] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${tenantId}, ${name.id}, 'easy', true, false) returning id`;
     const [status] = await db`with name as (
       insert into multilingual_texts (tenant_id, en) values (${tenantId}, 'Open') returning id
     ) insert into trail_statuses (tenant_id, name_id) select ${tenantId}, id from name returning id`;
@@ -356,8 +356,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail update
     });
     expect(duplicate.status).toBe(400);
     const [secondName] = await db`insert into multilingual_texts (tenant_id, en) values (${tenantId}, 'Second API trail') returning id`;
-    const [second] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${tenantId}, ${secondName.id}, 'easy', false, false, false) returning id`;
+    const [second] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${tenantId}, ${secondName.id}, 'easy', false, false) returning id`;
     const bulk = (statusId: string | null) => request(root, {
       method: "POST", headers: { cookie: ownerCookie, "content-type": "application/json" },
       body: JSON.stringify({ tenantId, trailIds: [trail.id, second.id], statusId, conditionTagOperation: "replace", conditionTagIds: [] }),
@@ -374,8 +374,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail update
   test("trail reports support public submissions, controlled reads and staff reliability", async () => {
     if (!db) throw new Error("API test database is not initialized.");
     const [name] = await db`insert into multilingual_texts (tenant_id, en) values (${tenantId}, 'Report trail') returning id`;
-    const [trail] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public, archived_at)
-      values (${tenantId}, ${name.id}, 'easy', false, false, false, now()) returning id`;
+    const [trail] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public, archived_at)
+      values (${tenantId}, ${name.id}, 'easy', false, false, now()) returning id`;
     const root = "/api/trails/reports";
     const settings = `/api/organizations/${tenantId}/public-permissions/trail-reports`;
     const query = `?tenantId=${tenantId}&trailId=${trail.id}`;

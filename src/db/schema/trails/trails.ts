@@ -20,7 +20,6 @@ export const trails = pgTable.withRLS(
     parentId: uuid("parent_id"),
     difficulty: text("difficulty").$type<TrailDifficulty>().notNull(),
     dogsAllowed: boolean("dogs_allowed").notNull(),
-    bikesAllowed: boolean("bikes_allowed").notNull(),
     isPublic: boolean("is_public").notNull(),
     geoData: jsonb("geo_data").$type<JsonObject>(),
     metadata: jsonb("metadata").$type<JsonObject>().notNull().default({}),

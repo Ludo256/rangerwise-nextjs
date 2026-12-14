@@ -3,6 +3,7 @@ export const permissionOperations = {
   trail_condition_tags: ["read", "create", "update", "delete"],
   trail_condition_updates: ["read", "create", "update", "delete", "publish", "unpublish"],
   trail_statuses: ["read", "create", "update", "delete"],
+  trail_usages: ["read", "create", "update", "delete"],
   trail_reports: ["read", "create", "update", "delete", "moderate"],
   roads: ["read", "create", "update", "delete"],
   road_condition_tags: ["read", "create", "update", "delete"],

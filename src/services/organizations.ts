@@ -172,9 +172,7 @@ export async function getOrganizationView(
     for (const membership of memberships) {
       await tx.execute(sql`select set_config('app.tenant_id', ${membership.tenant_id}, true)`);
       const rows = await tx.execute<OrganizationSummary>(
-        sql`select o.id, o.name from organizations o
-          join organization_memberships m on m.tenant_id = o.id and m.user_id = ${userId}
-          where o.id = ${membership.tenant_id}`,
+        sql`select id, name from organization_dashboard_info(${membership.tenant_id}::uuid)`,
       );
       if (rows[0]) organizations.push(rows[0]);
     }
@@ -187,20 +185,13 @@ export async function getOrganizationView(
 
     await tx.execute(sql`select set_config('app.tenant_id', ${organization.id}, true)`);
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${organization.id}, 0))`);
-    const [details] = await tx.execute<{ target_languages: string[]; is_owner: boolean }>(
-      sql`select o.target_languages, coalesce(r.name = 'owner', false) as is_owner
-        from organizations o
-        join organization_memberships m on m.tenant_id = o.id and m.user_id = ${userId}
-        left join user_roles ur on ur.tenant_id = o.id and ur.user_id = ${userId}
-        left join roles r on r.tenant_id = ur.tenant_id and r.id = ur.role_id
-        where o.id = ${organization.id}`,
+    const [details] = await tx.execute<{ target_languages: string[]; is_owner: boolean; owner_role_id: string; owner_count: number }>(
+      sql`select target_languages, is_owner, owner_role_id, owner_count
+        from organization_dashboard_info(${organization.id}::uuid)`,
     );
     if (!details) return { organizations: [], selected: null, invalidSelection: true };
     if (!details.target_languages.every(isLocale)) throw new Error("Organization languages are invalid.");
-    const [ownerRole] = await tx.execute<{ id: string; count: number }>(sql`
-      select r.id, organization_owner_count(r.tenant_id)::int as count
-      from roles r where r.tenant_id = ${organization.id} and r.name = 'owner'`);
-    if (!ownerRole || ownerRole.count < 1) throw new Error("Organization owner role or assignment is missing.");
+    if (details.owner_count < 1) throw new Error("Organization owner role or assignment is missing.");
     const members = await tx.execute<Member>(
       sql`select u.id, u.name, u.email, r.id as "roleId", coalesce(r.name = 'owner', false) as "isOwner",
           n.en as "roleEn", n.fr as "roleFr"
@@ -242,8 +233,8 @@ export async function getOrganizationView(
         ...organization,
         languages: details.target_languages,
         isOwner: details.is_owner,
-        ownerRoleId: ownerRole.id,
-        ownerCount: ownerRole.count,
+        ownerRoleId: details.owner_role_id,
+        ownerCount: details.owner_count,
         permissions,
         roles: [...roles],
         members: [...members],

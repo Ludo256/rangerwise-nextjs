@@ -9,7 +9,7 @@ const maxTrailsPerDisplay = 500;
 
 export const displayFields = [
   "showStatus", "showComments", "showDescription", "showLastUpdated",
-  "showDifficulty", "showDogsAllowed", "showBikesAllowed",
+  "showDifficulty", "showDogsAllowed",
 ] as const;
 export type DisplayField = (typeof displayFields)[number];
 
@@ -36,7 +36,7 @@ export async function getDisplays(userId: string, tenantId: string): Promise<Dis
       select d.id, d.public_id as "publicId", n.en, n.fr, d.is_public as "isPublic",
         d.show_status as "showStatus", d.show_comments as "showComments", d.show_description as "showDescription",
         d.show_last_updated as "showLastUpdated", d.show_difficulty as "showDifficulty",
-        d.show_dogs_allowed as "showDogsAllowed", d.show_bikes_allowed as "showBikesAllowed",
+        d.show_dogs_allowed as "showDogsAllowed",
         coalesce((select jsonb_agg(dt.trail_id order by dt.position)
           from display_trails dt join trails t on t.tenant_id = dt.tenant_id and t.id = dt.trail_id
           where dt.tenant_id = d.tenant_id and dt.display_id = d.id and t.archived_at is null), '[]'::jsonb) as "trailIds"
@@ -97,7 +97,7 @@ export async function changeDisplay(actorId: string, change: DisplayChange): Pro
         update displays set is_public = ${change.isPublic}, show_status = ${change.showStatus}, show_comments = ${change.showComments},
           show_description = ${change.showDescription}, show_last_updated = ${change.showLastUpdated},
           show_difficulty = ${change.showDifficulty}, show_dogs_allowed = ${change.showDogsAllowed},
-          show_bikes_allowed = ${change.showBikesAllowed}, updated_at = now()
+          updated_at = now()
         where tenant_id = ${change.tenantId} and id = ${displayId} returning id`);
       if (!rows.length) return { status: "conflict" };
       await tx.execute(sql`update multilingual_texts set en = ${names.en || null}, fr = ${names.fr || null}
@@ -110,9 +110,9 @@ export async function changeDisplay(actorId: string, change: DisplayChange): Pro
         values (${nameId}, ${change.tenantId}, ${names.en || null}, ${names.fr || null})`);
       const [created] = await tx.execute<{ id: string }>(sql`
         insert into displays (tenant_id, name_id, is_public, show_status, show_comments, show_description, show_last_updated,
-          show_difficulty, show_dogs_allowed, show_bikes_allowed)
+          show_difficulty, show_dogs_allowed)
         values (${change.tenantId}, ${nameId}, ${change.isPublic}, ${change.showStatus}, ${change.showComments}, ${change.showDescription},
-          ${change.showLastUpdated}, ${change.showDifficulty}, ${change.showDogsAllowed}, ${change.showBikesAllowed})
+          ${change.showLastUpdated}, ${change.showDifficulty}, ${change.showDogsAllowed})
         returning id`);
       if (!created) throw new Error("Display could not be created.");
       displayId = created.id;
@@ -134,7 +134,6 @@ export type PublicDisplay = {
     trailFr: string | null;
     difficulty: "easy" | "moderate" | "hard" | "very_hard" | "extreme";
     dogsAllowed: boolean;
-    bikesAllowed: boolean;
     effectiveAt: string | null;
     statusEn: string | null;
     statusFr: string | null;

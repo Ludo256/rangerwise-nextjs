@@ -54,7 +54,6 @@ async function PublicDisplay({ params, searchParams }: {
     },
     { show: display.showDifficulty, label: text.trailDifficulty, cell: (t: (typeof display.trails)[number]) => text[t.difficulty] },
     { show: display.showDogsAllowed, label: text.dogsAllowed, cell: (t: (typeof display.trails)[number]) => yesNo(t.dogsAllowed) },
-    { show: display.showBikesAllowed, label: text.bikesAllowed, cell: (t: (typeof display.trails)[number]) => yesNo(t.bikesAllowed) },
   ].filter((column) => column.show);
 
   return (

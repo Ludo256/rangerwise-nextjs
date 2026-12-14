@@ -495,7 +495,6 @@ CREATE TABLE trails (
   parent_id uuid,
   difficulty text NOT NULL CONSTRAINT trails_difficulty_check CHECK (difficulty IN ('easy', 'moderate', 'hard', 'very_hard', 'extreme')),
   dogs_allowed boolean NOT NULL,
-  bikes_allowed boolean NOT NULL,
   is_public boolean NOT NULL,
   geo_data jsonb,
   metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
@@ -1222,6 +1221,10 @@ ALTER TABLE roles
   ADD COLUMN trail_condition_updates_publish text NOT NULL DEFAULT 'none',
   ADD COLUMN trail_condition_updates_unpublish text NOT NULL DEFAULT 'none',
   ADD COLUMN trail_statuses_read text NOT NULL DEFAULT 'none',
+  ADD COLUMN trail_usages_read text NOT NULL DEFAULT 'none',
+  ADD COLUMN trail_usages_create text NOT NULL DEFAULT 'none',
+  ADD COLUMN trail_usages_update text NOT NULL DEFAULT 'none',
+  ADD COLUMN trail_usages_delete text NOT NULL DEFAULT 'none',
   ADD COLUMN trail_reports_read text NOT NULL DEFAULT 'none',
   ADD COLUMN trail_reports_create text NOT NULL DEFAULT 'none',
   ADD COLUMN trail_reports_update text NOT NULL DEFAULT 'none',
@@ -1289,6 +1292,7 @@ AS $$
     'trail_condition_tags_read', 'trail_condition_tags_create', 'trail_condition_tags_update', 'trail_condition_tags_delete',
     'trail_condition_updates_read', 'trail_condition_updates_create', 'trail_condition_updates_update', 'trail_condition_updates_delete', 'trail_condition_updates_publish', 'trail_condition_updates_unpublish',
     'trail_statuses_read', 'trail_statuses_create', 'trail_statuses_update', 'trail_statuses_delete',
+    'trail_usages_read', 'trail_usages_create', 'trail_usages_update', 'trail_usages_delete',
     'trail_reports_read', 'trail_reports_create', 'trail_reports_update', 'trail_reports_delete', 'trail_reports_moderate',
     'roads_read', 'roads_create', 'roads_update', 'roads_delete',
     'road_condition_tags_read', 'road_condition_tags_create', 'road_condition_tags_update', 'road_condition_tags_delete',
@@ -1734,7 +1738,6 @@ CREATE TABLE displays (
   show_last_updated boolean NOT NULL,
   show_difficulty boolean NOT NULL,
   show_dogs_allowed boolean NOT NULL,
-  show_bikes_allowed boolean NOT NULL,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   updated_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT displays_tenant_id_id_key UNIQUE (tenant_id, id),
@@ -1898,14 +1901,12 @@ BEGIN ATOMIC
     'showLastUpdated', d.show_last_updated,
     'showDifficulty', d.show_difficulty,
     'showDogsAllowed', d.show_dogs_allowed,
-    'showBikesAllowed', d.show_bikes_allowed,
     'trails', coalesce((
       SELECT jsonb_agg(jsonb_build_object(
         'trailEn', tn.en,
         'trailFr', tn.fr,
         'difficulty', t.difficulty,
         'dogsAllowed', t.dogs_allowed,
-        'bikesAllowed', t.bikes_allowed,
         'effectiveAt', r.effective_at,
         'statusEn', sn.en,
         'statusFr', sn.fr,
@@ -2193,14 +2194,12 @@ BEGIN ATOMIC
     'showLastUpdated', d.show_last_updated,
     'showDifficulty', d.show_difficulty,
     'showDogsAllowed', d.show_dogs_allowed,
-    'showBikesAllowed', d.show_bikes_allowed,
     'trails', coalesce((
       SELECT jsonb_agg(jsonb_build_object(
         'trailEn', tn.en,
         'trailFr', tn.fr,
         'difficulty', t.difficulty,
         'dogsAllowed', t.dogs_allowed,
-        'bikesAllowed', t.bikes_allowed,
         'effectiveAt', r.effective_at,
         'statusEn', sn.en,
         'statusFr', sn.fr,
@@ -2238,3 +2237,94 @@ BEGIN ATOMIC
 END;
 --> statement-breakpoint
 GRANT EXECUTE ON FUNCTION get_public_display(text) TO PUBLIC;
+--> statement-breakpoint
+CREATE TABLE trail_usages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  en text,
+  fr text,
+  icon_svg text,
+  CONSTRAINT trail_usages_tenant_id_id_key UNIQUE (tenant_id, id)
+);
+--> statement-breakpoint
+CREATE TABLE trail_usage_assignments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  trail_id uuid NOT NULL,
+  usage_id uuid NOT NULL,
+  comment_en text,
+  comment_fr text,
+  CONSTRAINT trail_usage_assignments_unique UNIQUE (tenant_id, trail_id, usage_id),
+  CONSTRAINT trail_usage_assignments_trail_fkey FOREIGN KEY (tenant_id, trail_id) REFERENCES trails(tenant_id, id) ON DELETE CASCADE,
+  CONSTRAINT trail_usage_assignments_usage_fkey FOREIGN KEY (tenant_id, usage_id) REFERENCES trail_usages(tenant_id, id) ON DELETE RESTRICT
+);
+--> statement-breakpoint
+ALTER TABLE trail_usages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE trail_usage_assignments ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+CREATE POLICY trail_usages_select ON trail_usages FOR SELECT USING (
+  tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_member(tenant_id)
+  AND (organization_can(tenant_id, 'trail_usages_read') OR organization_can(tenant_id, 'trails_update')
+    OR (organization_can(tenant_id, 'trails_read') AND EXISTS
+      (SELECT 1 FROM trail_usage_assignments a WHERE a.tenant_id = trail_usages.tenant_id AND a.usage_id = trail_usages.id)))
+);
+CREATE POLICY trail_usages_insert ON trail_usages FOR INSERT WITH CHECK (
+  tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_member(tenant_id) AND organization_can(tenant_id, 'trail_usages_create')
+);
+CREATE POLICY trail_usages_update ON trail_usages FOR UPDATE USING (
+  tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_member(tenant_id) AND organization_can(tenant_id, 'trail_usages_update')
+) WITH CHECK (
+  tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_member(tenant_id) AND organization_can(tenant_id, 'trail_usages_update')
+);
+CREATE POLICY trail_usages_delete ON trail_usages FOR DELETE USING (
+  tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_member(tenant_id) AND organization_can(tenant_id, 'trail_usages_delete')
+);
+--> statement-breakpoint
+CREATE POLICY trail_usage_assignments_select ON trail_usage_assignments FOR SELECT USING (
+  tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_member(tenant_id) AND organization_can(tenant_id, 'trails_read')
+);
+CREATE POLICY trail_usage_assignments_insert ON trail_usage_assignments FOR INSERT WITH CHECK (
+  tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_member(tenant_id) AND organization_can(tenant_id, 'trails_update')
+  AND EXISTS (SELECT 1 FROM trails t WHERE t.tenant_id = trail_usage_assignments.tenant_id AND t.id = trail_usage_assignments.trail_id AND t.archived_at IS NULL)
+);
+CREATE POLICY trail_usage_assignments_update ON trail_usage_assignments FOR UPDATE USING (
+  tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_member(tenant_id) AND organization_can(tenant_id, 'trails_update')
+  AND EXISTS (SELECT 1 FROM trails t WHERE t.tenant_id = trail_usage_assignments.tenant_id AND t.id = trail_usage_assignments.trail_id AND t.archived_at IS NULL)
+) WITH CHECK (
+  tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_member(tenant_id) AND organization_can(tenant_id, 'trails_update')
+  AND EXISTS (SELECT 1 FROM trails t WHERE t.tenant_id = trail_usage_assignments.tenant_id AND t.id = trail_usage_assignments.trail_id AND t.archived_at IS NULL)
+);
+CREATE POLICY trail_usage_assignments_delete ON trail_usage_assignments FOR DELETE USING (
+  tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid AND organization_member(tenant_id) AND organization_can(tenant_id, 'trails_update')
+  AND EXISTS (SELECT 1 FROM trails t WHERE t.tenant_id = trail_usage_assignments.tenant_id AND t.id = trail_usage_assignments.trail_id AND t.archived_at IS NULL)
+);
+--> statement-breakpoint
+CREATE TRIGGER trail_usages_audit_changes AFTER INSERT OR UPDATE OR DELETE ON trail_usages FOR EACH ROW EXECUTE FUNCTION audit_trail_change();
+CREATE TRIGGER trail_usage_assignments_audit_changes AFTER INSERT OR UPDATE OR DELETE ON trail_usage_assignments FOR EACH ROW EXECUTE FUNCTION audit_trail_change();
+--> statement-breakpoint
+DO $$ BEGIN
+  EXECUTE format('ALTER FUNCTION role_permission_values_valid(jsonb) SET search_path = pg_catalog, %I', current_schema());
+  EXECUTE format('ALTER FUNCTION normalize_owner_permissions() SET search_path = pg_catalog, %I', current_schema());
+  EXECUTE format('ALTER FUNCTION organization_permission_scope(uuid, text) SET search_path = pg_catalog, %I', current_schema());
+END $$;
+--> statement-breakpoint
+CREATE FUNCTION organization_target_languages(p_tenant uuid) RETURNS text[]
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog
+BEGIN ATOMIC
+  SELECT o.target_languages FROM organizations o
+  WHERE o.id = p_tenant
+    AND o.id = nullif(current_setting('app.tenant_id', true), '')::uuid
+    AND organization_member(o.id);
+END;
+--> statement-breakpoint
+CREATE FUNCTION organization_dashboard_info(p_tenant uuid)
+RETURNS TABLE (id uuid, name text, target_languages text[], is_owner boolean, owner_role_id uuid, owner_count integer)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog
+BEGIN ATOMIC
+  SELECT o.id, o.name, o.target_languages, coalesce(organization_actor_role(o.id) = 'owner', false),
+    r.id, organization_owner_count(o.id)::integer
+  FROM organizations o JOIN roles r ON r.tenant_id = o.id AND r.name = 'owner'
+  WHERE o.id = p_tenant
+    AND o.id = nullif(current_setting('app.tenant_id', true), '')::uuid
+    AND organization_member(o.id);
+END;

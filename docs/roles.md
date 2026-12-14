@@ -46,6 +46,18 @@ Anonymous reports have no owner and are never accessible through `own` access.
 | Update | `none`, `any` |
 | Delete | `none`, `any` |
 
+### Trail usage
+
+| Operation | Allowed control levels |
+| --- | --- |
+| Create | `none`, `any` |
+| Read | `none`, `any` |
+| Update | `none`, `any` |
+| Delete | `none`, `any` |
+
+Assigning usages and editing their comments requires trail update access.
+Trail editors can select any usage; trail readers can see assigned usages.
+
 ### Trail condition update
 
 | Operation | Allowed control levels |

@@ -37,9 +37,9 @@ export async function changeCustomRole(actorId: string, change: Change): Promise
       const names: Record<Locale, string> = { en: change.en.trim(), fr: change.fr.trim() };
       if (names.en.length > 120 || names.fr.length > 120 ||
           organization.target_languages.some((language) => !names[language])) return { status: "invalid" };
-      const requested = sql.join(permissionKeys.map((key) => sql`${key}::text, ${change.permissions[key]}::text`), sql`, `);
+      const requested = Object.fromEntries(permissionKeys.map((key) => [key, change.permissions[key]]));
       const [grantable] = await tx.execute<{ allowed: boolean }>(sql`
-        select organization_can_grant_permissions(${change.tenantId}::uuid, jsonb_build_object(${requested})) as allowed`);
+        select organization_can_grant_permissions(${change.tenantId}::uuid, ${JSON.stringify(requested)}::text::jsonb) as allowed`);
       if (!grantable?.allowed) return { status: "forbidden" };
       const updates = sql.join(permissionKeys.map((key) => sql`${sql.identifier(key)} = ${change.permissions[key]}`), sql`, `);
       if (change.id) {

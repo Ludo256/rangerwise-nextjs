@@ -17,6 +17,8 @@ import { PendingInvitationAcceptance } from "../components/onboarding-forms";
 import { getTrails } from "@/src/services/trails/trails";
 import { TrailModule } from "../components/trail-forms";
 import { ReportOptions } from "../components/report-options";
+import { TrailUsageOptions } from "../components/trail-usages";
+import { getUsageData } from "@/src/services/trails/trail-usages";
 import { CustomRoles } from "../components/custom-roles";
 import { TrailConditionUpdates } from "../components/trail-condition-reports";
 import type { TrailOptionSelection } from "@/src/services/trails/trail-options";
@@ -119,7 +121,7 @@ function ModuleIcon({ children, className }: { children: ReactNode; className?: 
 }
 
 type OrganizationSection = "members" | "languages" | "roles";
-type TrailSection = "trails" | "conditions-reports" | "report-options";
+type TrailSection = "trails" | "conditions-reports" | "report-options" | "usage-options";
 
 function OrganizationSectionLink({
   tenantId,
@@ -187,11 +189,11 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
     notFound();
   }
   if (selectedModule.id === "trails" && !legacyTrailSection && sectionParam !== undefined &&
-      (typeof sectionParam !== "string" || !["trails", "conditions-reports", "report-options"].includes(sectionParam))) {
+      (typeof sectionParam !== "string" || !["trails", "conditions-reports", "report-options", "usage-options"].includes(sectionParam))) {
     notFound();
   }
   const trailSection: TrailSection = legacyTrailSection ??
-    (sectionParam === "conditions-reports" || sectionParam === "report-options" ? sectionParam : "trails");
+    (sectionParam === "conditions-reports" || sectionParam === "report-options" || sectionParam === "usage-options" ? sectionParam : "trails");
   if (selectedModule.id === "trails" && trailSection === "conditions-reports" &&
       trailParam !== undefined &&
       (typeof trailParam !== "string" ||
@@ -244,11 +246,12 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
   const canReadTrailSection = (section: TrailSection) => {
     if (section === "trails") return can("trails_read");
     if (section === "conditions-reports") return can("trails_read") && can("trail_condition_updates_read") && can("trail_statuses_read") && can("trail_condition_tags_read");
+    if (section === "usage-options") return can("trail_usages_read");
     return can("trail_statuses_read") || can("trail_condition_tags_read");
   };
   const canReadModule = (moduleId: string) =>
     moduleId === "timeline" || moduleId === "organization" || moduleId === "access-points" || moduleId === "roads" ||
-    (moduleId === "trails" && (["trails", "conditions-reports", "report-options"] as const).some(canReadTrailSection)) ||
+    (moduleId === "trails" && (["trails", "conditions-reports", "report-options", "usage-options"] as const).some(canReadTrailSection)) ||
     (requiredReadPermissions[moduleId]?.every(can) ?? false);
   if (switchOrganizationParam !== undefined) {
     if (switchOrganizationParam !== "1" || !organizationView.selected) notFound();
@@ -257,7 +260,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
     if (targetModule === "trails") {
       const targetSection = canReadTrailSection(trailSection)
         ? trailSection
-        : (["trails", "conditions-reports", "report-options"] as const).find(canReadTrailSection);
+        : (["trails", "conditions-reports", "report-options", "usage-options"] as const).find(canReadTrailSection);
       if (targetSection) params.set("section", targetSection);
       if (targetSection === "report-options") {
         const targetType = can(optionType === "status" ? "trail_statuses_read" : "trail_condition_tags_read")
@@ -283,7 +286,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
   if (!canReadModule(selectedModule.id)) notFound();
   if (selectedModule.id === "trails" && !canReadTrailSection(trailSection)) {
     if (sectionParam === undefined && !legacyTrailSection) {
-      const fallback = (["trails", "conditions-reports", "report-options"] as const).find(canReadTrailSection);
+      const fallback = (["trails", "conditions-reports", "report-options", "usage-options"] as const).find(canReadTrailSection);
       if (fallback) redirect(`/dashboard?module=trails&organization=${organizationView?.selected?.id}&section=${fallback}`);
     }
     notFound();
@@ -306,6 +309,9 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
     ? await getTrails(session.user.id, organizationView.selected.id) : null;
   if (selectedModule.id === "trails" && trailResult?.status === "forbidden") notFound();
   const trails = trailResult?.status === "success" ? trailResult.trails : [];
+  const usageData = selectedModule.id === "trails" && (trailSection === "trails" || trailSection === "usage-options") && organizationView?.selected
+    ? await getUsageData(session.user.id, organizationView.selected.id, trailSection === "trails" ? "trails" : "options") : null;
+  if (usageData?.status === "forbidden") notFound();
   const displayResult = selectedModule.id === "displays" && organizationView?.selected
     ? await getDisplays(session.user.id, organizationView.selected.id) : null;
   if (selectedModule.id === "displays" && displayResult?.status === "forbidden") notFound();
@@ -400,6 +406,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                     ["trails", text.trails],
                     ["conditions-reports", text.trailConditionReports],
                     ["report-options", text.reportOptions],
+                    ["usage-options", text.trailUsages],
                   ] as const).filter(([section]) => canReadTrailSection(section)).map(([section, label]) => (
                     <Link key={section}
                       href={`/dashboard?module=trails&organization=${organizationView.selected?.id}&section=${section}`}
@@ -410,8 +417,12 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                   ))}
                 </nav>
                 {trailSection === "trails" && <TrailModule key={organizationView.selected.id} tenantId={organizationView.selected.id} languages={organizationView.selected.languages}
-                  trails={trails} canCreate={can("trails_create")}
+                  trails={trails} usages={usageData?.status === "success" ? usageData.usages : []}
+                  assignments={usageData?.status === "success" ? usageData.assignments : []} canCreate={can("trails_create")}
                   canUpdate={can("trails_update")} canDelete={can("trails_delete")} />}
+                {trailSection === "usage-options" && usageData?.status === "success" && <TrailUsageOptions
+                  tenantId={organizationView.selected.id} languages={organizationView.selected.languages} usages={usageData.usages}
+                  canCreate={can("trail_usages_create")} canUpdate={can("trail_usages_update")} canDelete={can("trail_usages_delete")} />}
                 {trailSection === "conditions-reports" && trailConditionReportData && <TrailConditionUpdates
                   key={organizationView.selected.id}
                   tenantId={organizationView.selected.id}

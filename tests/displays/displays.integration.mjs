@@ -43,8 +43,8 @@ test("displays: tenant isolation, permissions and auditing", { skip: !databaseUr
     const [{ id: readerName }] = await db`insert into multilingual_texts (tenant_id, en, fr) values (${tenantId}, 'Reader', 'Lecteur') returning id`;
     await db`insert into roles (tenant_id, name_id, displays_update) values (${tenantId}, ${staffName}, true)`;
     await db`insert into roles (tenant_id, name_id, displays_read) values (${tenantId}, ${readerName}, true)`;
-    const [{ id: trailId }] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${tenantId}, ${nameId}, 'easy', true, false, true) returning id`;
+    const [{ id: trailId }] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${tenantId}, ${nameId}, 'easy', true, true) returning id`;
     const [{ id: staffRole }] = await db`select id from roles where tenant_id = ${tenantId} and name_id = ${staffName}`;
     const [{ id: readerRole }] = await db`select id from roles where tenant_id = ${tenantId} and name_id = ${readerName}`;
     await db`insert into organization_memberships (tenant_id, user_id) values
@@ -62,8 +62,8 @@ test("displays: tenant isolation, permissions and auditing", { skip: !databaseUr
     const [{ id: displayNameId }] = await db`insert into multilingual_texts (tenant_id, en, fr) values (${tenantId}, 'Entrance board', 'Tableau d’entrée') returning id`;
     const displayId = await as("d-owner", tenantId, async (tx) => {
       const [display] = await tx`insert into displays (tenant_id, name_id, show_status, show_comments, show_description,
-        show_last_updated, show_difficulty, show_dogs_allowed, show_bikes_allowed)
-        values (${tenantId}, ${displayNameId}, true, false, false, true, true, false, false) returning id`;
+        show_last_updated, show_difficulty, show_dogs_allowed)
+        values (${tenantId}, ${displayNameId}, true, false, false, true, true, false) returning id`;
       await tx`insert into display_trails (tenant_id, display_id, trail_id, position) values (${tenantId}, ${display.id}, ${trailId}, 0)`;
       return display.id;
     });
@@ -77,8 +77,8 @@ test("displays: tenant isolation, permissions and auditing", { skip: !databaseUr
 
     await assert.rejects(as("d-staff", tenantId, (tx) => tx`insert into multilingual_texts (tenant_id, en, fr) values (${tenantId}, 'Nope', 'Non')`));
     await assert.rejects(db`insert into displays (tenant_id, name_id, show_status, show_comments, show_description,
-      show_last_updated, show_difficulty, show_dogs_allowed, show_bikes_allowed)
-      values (${tenantId}, ${displayNameId}, true, true, true, true, true, true, true)`, /unique/i);
+      show_last_updated, show_difficulty, show_dogs_allowed)
+      values (${tenantId}, ${displayNameId}, true, true, true, true, true, true)`, /unique/i);
     await assert.rejects(db`delete from multilingual_texts where id = ${displayNameId}`, /foreign key|violates/i);
 
     if (privileges.can) {

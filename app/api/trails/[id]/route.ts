@@ -50,7 +50,7 @@ export async function PUT(request: Request, context: RouteContext) {
     if (typeof input.tenantId !== "string" || !uuidPattern.test(input.tenantId) ||
         typeof input.en !== "string" || typeof input.fr !== "string" ||
         typeof input.difficulty !== "string" || !difficulties.includes(input.difficulty) ||
-        typeof input.dogsAllowed !== "boolean" || typeof input.bikesAllowed !== "boolean" ||
+        typeof input.dogsAllowed !== "boolean" ||
         typeof input.isPublic !== "boolean" ||
         (input.parentId !== null && (typeof input.parentId !== "string" || !uuidPattern.test(input.parentId)))) {
       return response({ status: "invalid" }, 400);
@@ -58,7 +58,7 @@ export async function PUT(request: Request, context: RouteContext) {
     const result = await changeTrail(session.user.id, {
       kind: "save", tenantId: input.tenantId.toLowerCase(), id: id.toLowerCase(),
       parentId: input.parentId as string | null, en: input.en, fr: input.fr, difficulty: input.difficulty,
-      dogsAllowed: input.dogsAllowed, bikesAllowed: input.bikesAllowed, isPublic: input.isPublic,
+      dogsAllowed: input.dogsAllowed, isPublic: input.isPublic,
     });
     switch (result.status) {
       case "success":

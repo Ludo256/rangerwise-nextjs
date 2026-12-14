@@ -35,6 +35,12 @@ content untranslated, and that content must remain identifiable.
   state.
 - **Trail condition tag:** An organization-defined option describing an
   additional trail condition.
+- **Trail usage:** An organization-defined activity with a multilingual name
+  and optional SVG icon. A trail can have several usages, each with an optional
+  multilingual comment. An assigned usage cannot be deleted. Date periods are
+  not currently supported. Icons are limited to 64 KiB of UTF-8 SVG containing
+  basic shapes; scripts, external resources, styles, and other active content
+  are rejected.
 - **Trail condition update:** An official trail condition publication with
   exactly one trail status and zero or more trail condition tags.
 - **Trail report:** An observation submitted about a trail by the public or
@@ -113,6 +119,8 @@ Immediate trail condition updates are supported. Future scheduling, applying
 future updates, editing updates, and cancelling updates are deferred. Road and
 access-point implementations are not yet covered by this boundary.
 Geographic data management and validation are not implemented.
+Trail usages are managed internally and are not yet shown on public pages or
+displays. They replace the previous bikes-allowed field.
 
 ## Open design questions
 

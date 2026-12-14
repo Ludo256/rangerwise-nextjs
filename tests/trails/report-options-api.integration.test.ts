@@ -125,8 +125,8 @@ describe.each([
     const { id } = await created.json();
     const db = fixture.db;
     const [name] = await db`insert into multilingual_texts (tenant_id, en) values (${fixture.tenantId}, 'Trail') returning id`;
-    const [trail] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${fixture.tenantId}, ${name.id}, 'easy', true, false, false) returning id`;
+    const [trail] = await db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${fixture.tenantId}, ${name.id}, 'easy', true, false) returning id`;
     let reportStatusId = id;
     if (type === "condition") {
       const [status] = await db`with name as (insert into multilingual_texts (tenant_id, en)

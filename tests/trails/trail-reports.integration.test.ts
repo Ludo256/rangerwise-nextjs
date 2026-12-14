@@ -15,8 +15,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail observ
     const [name] = await fixture.db`insert into multilingual_texts (tenant_id, en)
       values (${fixture.tenantId}, 'Private archived trail') returning id`;
     const [trail] = await fixture.db`insert into trails
-      (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public, archived_at)
-      values (${fixture.tenantId}, ${name.id}, 'easy', false, false, false, now()) returning id`;
+      (tenant_id, name_id, difficulty, dogs_allowed, is_public, archived_at)
+      values (${fixture.tenantId}, ${name.id}, 'easy', false, false, now()) returning id`;
     trailId = trail.id;
   });
 

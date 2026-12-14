@@ -7,6 +7,8 @@ import { Select } from "./select";
 import { translations, type Locale } from "@/src/lib/translations";
 import type { Trail, TrailActionState } from "@/src/services/trails/trails";
 import type { TrailDifficulty } from "@/src/db/schema/trails/trails";
+import type { Usage, UsageAssignment } from "@/src/services/trails/trail-usages";
+import { TrailUsageAssignments } from "./trail-usages";
 
 const initialState: TrailActionState = { status: "idle" };
 const inputClass = "rounded-lg border border-stone-400 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
@@ -42,7 +44,7 @@ function TrailForm({ tenantId, languages, trails, trail, onDirty, onSaved }: {
   const [values, setValues] = useState({
     en: trail?.en ?? "", fr: trail?.fr ?? "", parentId: trail?.parentId ?? "",
     difficulty: trail?.difficulty ?? "easy", dogsAllowed: trail?.dogsAllowed ? "yes" : "no",
-    bikesAllowed: trail?.bikesAllowed ? "yes" : "no", isPublic: trail?.isPublic ? "yes" : "no",
+    isPublic: trail?.isPublic ? "yes" : "no",
   });
   const [state, action, pending] = useActionState(updateTrail, initialState);
   useEffect(() => {
@@ -84,7 +86,7 @@ function TrailForm({ tenantId, languages, trails, trail, onDirty, onSaved }: {
       <label className="flex flex-col gap-1 text-sm font-medium">{text.trailDifficulty}
         <Select name="difficulty" value={values.difficulty} onValueChange={(value) => setField("difficulty", value)} options={difficulties.map((difficulty) => ({ value: difficulty, label: text[difficulty] }))} />
       </label>
-      {(["dogsAllowed", "bikesAllowed"] as const).map((field) => <label key={field} className="flex flex-col gap-1 text-sm font-medium">{text[field]}
+      {(["dogsAllowed"] as const).map((field) => <label key={field} className="flex flex-col gap-1 text-sm font-medium">{text[field]}
         <Select name={field} value={values[field]} onValueChange={(value) => setField(field, value)} options={[{ value: "no", label: text.no }, { value: "yes", label: text.yes }]} />
       </label>)}
       <label className="flex flex-col gap-1 text-sm font-medium">{text.trailVisibility}
@@ -109,7 +111,7 @@ function ArchiveTrailForm({ tenantId, trail }: { tenantId: string; trail: Trail 
   </form>;
 }
 
-export function TrailModule({ tenantId, languages, trails, canCreate, canUpdate, canDelete }: { tenantId: string; languages: Locale[]; trails: Trail[]; canCreate: boolean; canUpdate: boolean; canDelete: boolean }) {
+export function TrailModule({ tenantId, languages, trails, usages, assignments, canCreate, canUpdate, canDelete }: { tenantId: string; languages: Locale[]; trails: Trail[]; usages: Usage[]; assignments: UsageAssignment[]; canCreate: boolean; canUpdate: boolean; canDelete: boolean }) {
   const locale = useLocale();
   const text = translations[locale];
   const [selectedId, setSelectedId] = useState<string | null>(() => (trails.find((trail) => !trail.parentId) ?? trails[0])?.id ?? null);
@@ -217,7 +219,8 @@ export function TrailModule({ tenantId, languages, trails, canCreate, canUpdate,
         {languages.some((language) => !selected[language]?.trim()) && <p className="mt-1 text-sm font-medium text-amber-800">{text.trailMissingTranslation}</p>}
         <p className="mt-2 text-sm text-stone-600">{text.trailParent}: {selectedParent ? trailName(selectedParent, locale) : text.trailNoParent}</p>
         <p className="mt-2 text-sm"><DifficultySymbol difficulty={selected.difficulty} /> {text[selected.difficulty]}</p>
-        <p className="mt-2 text-sm text-stone-600">{text.dogsAllowed}: {selected.dogsAllowed ? text.yes : text.no} · {text.bikesAllowed}: {selected.bikesAllowed ? text.yes : text.no} · {selected.isPublic ? text.trailPublic : text.trailPrivate}</p>
+        <p className="mt-2 text-sm text-stone-600">{text.dogsAllowed}: {selected.dogsAllowed ? text.yes : text.no} · {selected.isPublic ? text.trailPublic : text.trailPrivate}</p>
+        <TrailUsageAssignments key={selected.id} tenantId={tenantId} trailId={selected.id} languages={languages} usages={usages} assignments={assignments} canUpdate={canUpdate} />
         {canUpdate && <>
           <h5 className="mt-5 border-t border-stone-200 pt-4 font-medium">{text.trailEdit}</h5>
           <TrailForm key={selected.id} tenantId={tenantId} languages={languages} trails={trails} trail={selected} onDirty={markDirty} onSaved={handleSaved} />

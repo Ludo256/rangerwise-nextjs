@@ -9,8 +9,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("condition pu
   let tagId: string;
 
   beforeAll(async () => {
-    const [trail] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${fixture.tenant}, ${fixture.statusName}, 'easy', false, false, false) returning id`;
+    const [trail] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${fixture.tenant}, ${fixture.statusName}, 'easy', false, false) returning id`;
     trailId = trail.id;
     const [tag] = await fixture.db`insert into trail_condition_tags (tenant_id, name_id)
       values (${fixture.tenant}, ${fixture.newName}) returning id`;

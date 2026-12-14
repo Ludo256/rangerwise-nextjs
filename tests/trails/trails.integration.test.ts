@@ -13,13 +13,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail metada
   const input = () => ({
     kind: "save" as const, tenantId: fixture.tenantId, id: null, parentId: null,
     en: " Trail ", fr: " Sentier ", difficulty: "easy", dogsAllowed: true,
-    bikesAllowed: false, isPublic: true,
+    isPublic: true,
   });
   const form = (id = "", parentId = "") => {
     const data = new FormData();
     for (const [key, value] of Object.entries({
       kind: "save", tenantId: fixture.tenantId, id, parentId, en: " Trail ", fr: " Sentier ",
-      difficulty: "easy", dogsAllowed: "yes", bikesAllowed: "no", isPublic: "yes",
+      difficulty: "easy", dogsAllowed: "yes", isPublic: "yes",
     })) data.set(key, value);
     return data;
   };
@@ -160,8 +160,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail metada
     expect(await changeTrail("owner", { ...input(), id: child, parentId: other })).toEqual({ status: "success" });
     expect(await changeTrail("owner", { ...input(), id: child, parentId: root })).toEqual({ status: "success" });
     const [foreignName] = await fixture.db`insert into multilingual_texts (tenant_id, en) values (${fixture.otherTenantId}, 'Foreign') returning id`;
-    const [foreign] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, bikes_allowed, is_public)
-      values (${fixture.otherTenantId}, ${foreignName.id}, 'easy', false, false, false) returning id`;
+    const [foreign] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
+      values (${fixture.otherTenantId}, ${foreignName.id}, 'easy', false, false) returning id`;
     expect(await changeTrail("owner", { ...input(), parentId: foreign.id })).toEqual({ status: "conflict" });
     expect(await changeTrail("owner", { ...input(), id: foreign.id })).toEqual({ status: "conflict" });
     const archive = form(root);

@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     if (typeof input.tenantId !== "string" || !uuidPattern.test(input.tenantId) ||
         typeof input.en !== "string" || typeof input.fr !== "string" ||
         typeof input.difficulty !== "string" || !difficulties.includes(input.difficulty) ||
-        typeof input.dogsAllowed !== "boolean" || typeof input.bikesAllowed !== "boolean" ||
+        typeof input.dogsAllowed !== "boolean" ||
         typeof input.isPublic !== "boolean" ||
         (input.parentId !== null && (typeof input.parentId !== "string" || !uuidPattern.test(input.parentId)))) {
       return response({ status: "invalid" }, 400);
@@ -58,7 +58,6 @@ export async function POST(request: Request) {
       fr: input.fr,
       difficulty: input.difficulty,
       dogsAllowed: input.dogsAllowed,
-      bikesAllowed: input.bikesAllowed,
       isPublic: input.isPublic,
     });
     switch (result.status) {
