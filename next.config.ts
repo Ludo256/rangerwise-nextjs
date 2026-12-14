@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   }),
   cacheComponents: true,
   partialPrefetching: true,
+  outputFileTracingIncludes: {
+    "/*": ["./src/services/onboarding/icons/*.svg"],
+  },
   turbopack: {
     rules: {
       "*.css": {

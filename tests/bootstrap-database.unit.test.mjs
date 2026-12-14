@@ -36,7 +36,7 @@ async function fixture() {
     getTrails: vi.fn(async () => ({ status: "success", trails: saved })),
     getTrailConditionUpdateData: vi.fn(async (_actor, _tenant, id) => ({ updates: updates.get(id) })),
   };
-  return { data, auth, services };
+  return { data, auth, services, options };
 }
 
 describe("database bootstrap", () => {
@@ -74,6 +74,18 @@ describe("database bootstrap", () => {
     await expect(bootstrapOrganization(data, "test-password", auth, services))
       .rejects.toThrow("Creating status poor failed: forbidden");
     expect(services.changeTrail).not.toHaveBeenCalled();
+  });
+
+  test("reuses matching starter options and keeps unrelated starter options", async () => {
+    const { data, auth, services, options } = await fixture();
+    const matching = data.tags[0];
+    options.set("starter-match", { id: "starter-match", ...matching.name, type: "condition" });
+    options.set("starter-extra", { id: "starter-extra", en: "Other", fr: "Autre", type: "status" });
+    await bootstrapOrganization(data, "test-password", auth, services);
+    expect(services.changeTrailOption).toHaveBeenCalledTimes(8);
+    expect(services.changeTrailOption.mock.calls.some(([, change]) =>
+      change.type === "condition" && change.en === matching.name.en)).toBe(false);
+    expect(services.createTrailConditionUpdate.mock.calls.some((call) => call[5].includes("starter-match"))).toBe(true);
   });
 
   test("rejects incorrect persisted condition data", async () => {

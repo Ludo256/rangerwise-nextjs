@@ -61,7 +61,9 @@ rerun the reset-and-bootstrap command.
 Trails are private, with dogs disabled and no usage assignments because the
 fixtures do not provide verified allowed-use attributes. No parent hierarchy is inferred.
 Difficulty, bilingual names, statuses, and condition tags come from the
-fixtures. Condition updates are published at bootstrap time: the current
+fixtures. Matching bilingual starter options are reused, and other starter
+options remain available alongside the imported options. Condition updates are
+published at bootstrap time: the current
 service does not accept historical effective dates or descriptions. Source
 dates and full bilingual comments remain in the JSON files, not in the
 published update. The standalone Node.js command resolves the project's

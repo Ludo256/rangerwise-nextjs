@@ -42,6 +42,12 @@ Members can read the basic organization identity, required languages, and owner
 role identity needed to navigate the dashboard without general organization
 read access.
 
+New organizations have editable Administrator and Staff custom roles with
+identical starter permissions. Both have broad access to trail and display
+operations and can read organization, role, and member information. They cannot
+manage the organization, required languages, roles, members, or public
+permissions by default. The creator is assigned the separate owner role.
+
 ## Public trail reports
 
 Organizations configure public report creation and reading separately.
@@ -51,7 +57,7 @@ submissions are unauthenticated when enabled. No application-level rate
 limiting or abuse prevention is implemented; use trusted edge controls before
 enabling public submissions.
 
-Members with `trail_reports_mark_unreliable` can mark or restore a report's
+Members with `trail_reports_moderate` can mark or restore a report's
 reliability. `public_permissions_manage` controls changes to public report
 access. New organizations enable public submission and disable public reading
 by default. New Staff roles receive report create, read, and reliability

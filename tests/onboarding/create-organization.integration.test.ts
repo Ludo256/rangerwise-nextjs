@@ -5,6 +5,10 @@ import { createOnboardingOrganization } from "@/app/actions/organizations";
 import { changeOrganization, getOrganizationView } from "@/src/services/organizations";
 import { changeCustomRole } from "@/src/services/roles";
 import { permissionKeys } from "@/src/lib/role-permissions";
+import { isSafeSvgIcon } from "@/src/lib/svg-icon";
+import { changeTrailOption, getTrailOptions } from "@/src/services/trails/trail-options";
+import { changeUsage, getUsageData } from "@/src/services/trails/trail-usages";
+import * as organizationCollection from "@/app/api/organizations/route";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("organization creation onboarding", () => {
   const mocks = getMocks();
@@ -43,6 +47,36 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("organization
       join roles r on r.tenant_id = ur.tenant_id and r.id = ur.role_id
       where ur.tenant_id = ${result.organizationId}`;
     expect(assignments).toMatchObject([{ name: "owner" }]);
+    const statuses = await fixture.db`select n.en, n.fr from trail_statuses s
+      join multilingual_texts n on n.tenant_id = s.tenant_id and n.id = s.name_id
+      where s.tenant_id = ${result.organizationId} order by n.en`;
+    expect([...statuses]).toEqual([
+      { en: "Closed", fr: "Fermé" }, { en: "Open", fr: "Ouvert" },
+      { en: "Warning", fr: "Avertissement" },
+    ]);
+    const tags = await fixture.db`select n.en, n.fr from trail_condition_tags t
+      join multilingual_texts n on n.tenant_id = t.tenant_id and n.id = t.name_id
+      where t.tenant_id = ${result.organizationId} order by n.en`;
+    expect([...tags]).toEqual([
+      { en: "Dry", fr: "Sec" }, { en: "Erosion", fr: "Érosion" },
+      { en: "Fallen trees", fr: "Arbres tombés" }, { en: "Flooded", fr: "Inondé" },
+      { en: "Icy", fr: "Glacé" }, { en: "Muddy", fr: "Boueux" },
+      { en: "Overgrown", fr: "Végétation envahissante" },
+      { en: "Snow covered", fr: "Couvert de neige" }, { en: "Wet", fr: "Mouillé" },
+      { en: "Wildlife activity", fr: "Présence d'animaux sauvages" },
+    ]);
+    const usages = await fixture.db`select en, fr, icon_svg from trail_usages
+      where tenant_id = ${result.organizationId} order by en`;
+    expect(usages.map(({ en, fr }) => ({ en, fr }))).toEqual([
+      { en: "Cross-country skiing", fr: "Ski de fond" }, { en: "Cycling", fr: "Vélo" },
+      { en: "Hiking", fr: "Randonnée pédestre" }, { en: "Horseback riding", fr: "Équitation" },
+      { en: "Snowshoeing", fr: "Raquette" }, { en: "Trail running", fr: "Course en sentier" },
+    ]);
+    for (const usage of usages) expect(isSafeSvgIcon(usage.icon_svg)).toBe(true);
+    expect(new Set(usages.map((usage) => usage.icon_svg)).size).toBe(usages.length);
+    expect(await fixture.db`select id from trail_statuses where tenant_id = ${fixture.tenantId}`).toHaveLength(0);
+    expect(await fixture.db`select id from trail_condition_tags where tenant_id = ${fixture.tenantId}`).toHaveLength(0);
+    expect(await fixture.db`select id from trail_usages where tenant_id = ${fixture.tenantId}`).toHaveLength(0);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");
   });
 
@@ -66,6 +100,36 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("organization
       kind: "delete", tenantId: result.organizationId, id: staff.id,
     })).toEqual({ status: "success" });
     expect((await getOrganizationView("owner", result.organizationId)).selected?.roles).toHaveLength(1);
+  });
+
+  test("API creation includes editable and removable trail defaults", async () => {
+    mocks.getSession.mockResolvedValue({ user: { id: "owner" } });
+    const response = await organizationCollection.POST(new Request("http://localhost/api/organizations", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "API organization", languages: ["en"] }),
+    }));
+    expect(response.status).toBe(201);
+    const { organizationId } = await response.json();
+    const statuses = await getTrailOptions("owner", organizationId, "status");
+    const tags = await getTrailOptions("owner", organizationId, "condition");
+    const usages = await getUsageData("owner", organizationId, "options");
+    if (statuses.status !== "success" || tags.status !== "success" || usages.status !== "success") {
+      throw new Error("Starter options could not be loaded.");
+    }
+    const open = statuses.options.find((item) => item.en === "Open");
+    const dry = tags.options.find((item) => item.en === "Dry");
+    const hiking = usages.usages.find((item) => item.en === "Hiking");
+    if (!open || !dry || !hiking) throw new Error("Starter options are missing.");
+    expect(await changeTrailOption("owner", { operation: "save", tenantId: organizationId,
+      type: "status", id: open.id, en: "Available", fr: "Disponible" })).toEqual({ status: "success" });
+    expect(await changeTrailOption("owner", { operation: "delete", tenantId: organizationId,
+      type: "condition", id: dry.id })).toEqual({ status: "success" });
+    expect(await changeUsage("owner", { kind: "delete", tenantId: organizationId, id: hiking.id }))
+      .toEqual({ status: "success" });
+    const edited = await getTrailOptions("owner", organizationId, "status");
+    if (edited.status !== "success") throw new Error("Statuses could not be loaded.");
+    expect(edited.options.find((item) => item.id === open.id)).toMatchObject({ en: "Available", fr: "Disponible" });
   });
 
   test.each([{ languages: [] }, { languages: ["es"] }, { languages: ["en", "en"] }])("does not create an organization for invalid languages $languages", async ({ languages }) => {
@@ -142,6 +206,29 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("organization
       log.mockRestore();
       await fixture.db`drop trigger reject_starter_role on roles`;
       await fixture.db`drop function reject_starter_role()`;
+    }
+  });
+
+  test("rolls back the entire organization if usage provisioning fails", async () => {
+    await fixture.db.unsafe(`
+      create function reject_starter_usage() returns trigger language plpgsql as $$
+      begin raise exception 'test starter usage failure'; end $$;
+      create trigger reject_starter_usage before insert on trail_usages
+      for each row execute function reject_starter_usage();
+    `).simple();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const form = new FormData();
+      form.set("name", "Usage rollback");
+      form.append("languages", "en");
+      expect(await createOnboardingOrganization({ status: "idle" }, form)).toEqual({ status: "error" });
+      expect(log).toHaveBeenCalledOnce();
+      expect(await fixture.db`select id from organizations where name = 'Usage rollback'`).toHaveLength(0);
+      expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+      await fixture.db`drop trigger reject_starter_usage on trail_usages`;
+      await fixture.db`drop function reject_starter_usage()`;
     }
   });
 });

@@ -27,6 +27,17 @@ Organizations support English and French. Required translations must be
 nonblank when saved. Adding a required language can temporarily leave existing
 content untranslated, and that content must remain identifiable.
 
+New organizations receive editable bilingual starter data:
+
+- Trail statuses: Open, Closed, and Warning.
+- Trail condition tags: Dry, Wet, Muddy, Icy, Snow covered, Flooded, Fallen
+  trees, Erosion, Overgrown, and Wildlife activity.
+- Trail usages with SVG icons: Hiking, Trail running, Cycling, Horseback
+  riding, Snowshoeing, and Cross-country skiing.
+
+These are options, not conditions applied to trails. They are created only
+when an organization is created; existing organizations are not changed.
+
 ## Trail module
 
 - **Trail:** An organization-owned route with a multilingual name, optional

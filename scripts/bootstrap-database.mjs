@@ -83,7 +83,13 @@ export async function bootstrapOrganization(data, password, auth, services) {
   const statusIds = new Map();
   const tagIds = new Map();
   for (const [type, options, ids] of [["status", data.statuses, statusIds], ["condition", data.tags, tagIds]]) {
+    const existing = requireSuccess(await services.getTrailOptions(user.id, organizationId, type), `Reading ${type} options`).options;
     for (const option of options) {
+      const match = existing.find((item) => item.en === option.name.en && item.fr === option.name.fr);
+      if (match) {
+        ids.set(option.id, match.id);
+        continue;
+      }
       const result = requireSuccess(await services.changeTrailOption(user.id, {
         operation: "save", tenantId: organizationId, type, id: null, ...option.name,
       }), `Creating ${type} ${option.id}`);
@@ -114,7 +120,7 @@ export async function bootstrapOrganization(data, password, auth, services) {
   }
   for (const [type, expected, ids] of [["status", data.statuses, statusIds], ["condition", data.tags, tagIds]]) {
     const saved = requireSuccess(await services.getTrailOptions(user.id, organizationId, type), `Reading ${type} options`);
-    if (saved.options.length !== expected.length || expected.some((option) => !saved.options.some((item) =>
+    if (expected.some((option) => !saved.options.some((item) =>
       item.id === ids.get(option.id) && item.en === option.name.en && item.fr === option.name.fr))) {
       throw new Error(`Bootstrap ${type} option verification failed.`);
     }
