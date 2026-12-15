@@ -48,8 +48,9 @@ when an organization is created; existing organizations are not changed.
   additional trail condition.
 - **Trail usage:** An organization-defined activity with a multilingual name
   and optional SVG icon. A trail can have several usages, each with an optional
-  multilingual comment. An assigned usage cannot be deleted. Date periods are
-  not currently supported. Icons are limited to 64 KiB of UTF-8 SVG containing
+  multilingual comment. A nonempty comment must be provided in every
+  organization-required language. An assigned usage cannot be deleted. Date
+  periods are not currently supported. Icons are limited to 64 KiB of UTF-8 SVG containing
   basic shapes; scripts, external resources, styles, and other active content
   are rejected.
 - **Trail condition update:** An official trail condition publication with

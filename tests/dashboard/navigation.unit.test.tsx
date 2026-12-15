@@ -82,16 +82,23 @@ describe("dashboard modules", () => {
     expect(main).not.toContainElement(rail);
   });
 
-  test("groups the three trail sections and shows the new modules in the rail", async () => {
+  test("orders the trail tabs and shows the new modules in the rail", async () => {
+    setPermissions([
+      "trails_read", "trail_usages_read", "trail_condition_updates_read",
+      "trail_statuses_read", "trail_condition_tags_read", "displays_read",
+    ]);
     render(await dashboard({ module: "trails" }));
     const rail = within(screen.getByRole("navigation", { name: "Workspace modules" }));
     expect(rail.getByRole("link", { name: "Access points" })).toHaveAttribute("href", "/dashboard?module=access-points&organization=tenant");
     expect(rail.getByRole("link", { name: "Roads" })).toHaveAttribute("href", "/dashboard?module=roads&organization=tenant");
     expect(rail.queryByRole("link", { name: "Trail Condition Reports" })).not.toBeInTheDocument();
     const tabs = within(screen.getByRole("navigation", { name: "Trail sections" }));
+    expect(tabs.getAllByRole("link").map((tab) => tab.textContent)).toEqual([
+      "Trails", "Usage", "Condition Updates", "Options",
+    ]);
     expect(tabs.getByRole("link", { name: "Trails" })).toHaveAttribute("aria-current", "page");
-    expect(tabs.getByRole("link", { name: "Trail Condition Reports" })).toHaveAttribute("href", "/dashboard?module=trails&organization=tenant&section=conditions-reports");
-    expect(tabs.getByRole("link", { name: "Report options" })).toBeInTheDocument();
+    expect(tabs.getByRole("link", { name: "Condition Updates" })).toHaveAttribute("href", "/dashboard?module=trails&organization=tenant&section=conditions-reports");
+    expect(tabs.getByRole("link", { name: "Options" })).toBeInTheDocument();
     expect(screen.getByText("Trail management")).toBeInTheDocument();
   });
 
@@ -123,7 +130,7 @@ describe("dashboard modules", () => {
     render(await dashboard({ module: "trails", section: "report-options", optionType: "status" }));
     const tabs = within(screen.getByRole("navigation", { name: "Trail sections" }));
     expect(tabs.getAllByRole("link")).toHaveLength(1);
-    expect(tabs.getByRole("link", { name: "Report options" })).toHaveAttribute("aria-current", "page");
+    expect(tabs.getByRole("link", { name: "Options" })).toHaveAttribute("aria-current", "page");
   });
 
   test("permits usage-options-only users and hides other trail sections", async () => {
@@ -132,7 +139,7 @@ describe("dashboard modules", () => {
     render(await dashboard({ module: "trails", section: "usage-options" }));
     const tabs = within(screen.getByRole("navigation", { name: "Trail sections" }));
     expect(tabs.getAllByRole("link")).toHaveLength(1);
-    expect(tabs.getByRole("link", { name: "Trail usages" })).toHaveAttribute("aria-current", "page");
+    expect(tabs.getByRole("link", { name: "Usage" })).toHaveAttribute("aria-current", "page");
   });
 
   test("preserves report option filters when switching organizations", async () => {

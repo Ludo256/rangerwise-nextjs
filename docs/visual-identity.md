@@ -100,7 +100,9 @@ components, and do not rely on color alone to convey meaning.
 ## Interaction, accessibility, and language
 
 - Reuse existing controls such as [`Select`](../app/components/select.tsx),
-  [`Modal`](../app/components/modal.tsx), and the shared toast system rather
+  [`Modal`](../app/components/modal.tsx), the animated
+  [`Collapsible`](../app/components/collapsible.tsx) shell for expandable content,
+  and the shared toast system rather
   than introducing competing patterns. Preserve keyboard support, visible
   focus, accessible labels, and screen-reader status and error messages.
 - Input, select, and secondary-action borders use `stone-400` on white or

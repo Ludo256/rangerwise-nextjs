@@ -404,14 +404,14 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                 <nav aria-label={text.trailSections} className="mt-5 flex flex-wrap gap-2 border-b border-stone-200 pb-3">
                   {([
                     ["trails", text.trails],
-                    ["conditions-reports", text.trailConditionReports],
-                    ["report-options", text.reportOptions],
-                    ["usage-options", text.trailUsages],
+                    ["usage-options", text.trailUsageTab],
+                    ["conditions-reports", text.trailConditionUpdatesTab],
+                    ["report-options", text.trailOptionsTab],
                   ] as const).filter(([section]) => canReadTrailSection(section)).map(([section, label]) => (
                     <Link key={section}
                       href={`/dashboard?module=trails&organization=${organizationView.selected?.id}&section=${section}`}
                       aria-current={trailSection === section ? "page" : undefined}
-                      className={`rounded-t-lg px-3 py-2 text-sm font-medium ${trailSection === section ? "border-b-2 border-emerald-800 text-emerald-900" : "text-stone-600 hover:bg-stone-100"}`}>
+                      className={`trail-section-tab relative rounded-t-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-stone-100 ${trailSection === section ? "text-emerald-900" : "text-stone-600"}`}>
                       {label}
                     </Link>
                   ))}
