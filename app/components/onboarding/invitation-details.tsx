@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { invitationDetails } from "../actions/organizations";
+import { invitationDetails } from "@/app/actions/organizations";
 import { translations } from "@/src/lib/translations";
 import type { InvitationDetails as Details } from "@/src/services/organizations";
-import { useLocale } from "./locale-provider";
+import { useLocale } from "@/app/components/shared/locale-provider";
 
 export function useInvitationDetails(value: string) {
   const [result, setResult] = useState<{ value: string; details: Details }>();

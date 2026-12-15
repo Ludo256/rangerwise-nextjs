@@ -1,10 +1,10 @@
 "use client";
 
-import { AccountStatus } from "./components/account-status";
-import { useLocale } from "./components/locale-provider";
+import { AccountStatus } from "@/app/components/auth/account-status";
+import { useLocale } from "@/app/components/shared/locale-provider";
 import { translations } from "@/src/lib/translations";
-import { Brand } from "./components/brand";
-import { ParkLandscape } from "./components/park-landscape";
+import { Brand } from "@/app/components/shared/brand";
+import { ParkLandscape } from "@/app/components/shared/illustrations/park-landscape";
 
 export default function Home() {
   const text = translations[useLocale()];

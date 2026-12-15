@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense, type ReactNode } from "react";
-import { LocaleProvider } from "./components/locale-provider";
-import { ToastProvider } from "./components/toast";
+import { LocaleProvider } from "@/app/components/shared/locale-provider";
+import { ToastProvider } from "@/app/components/shared/toast";
 import { getCurrentDisplayLanguage } from "@/src/lib/user-preferences";
 import "./globals.css";
 

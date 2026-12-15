@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/src/lib/auth-client";
 import { translations } from "@/src/lib/translations";
-import { useLocale } from "./locale-provider";
+import { useLocale } from "@/app/components/shared/locale-provider";
 
 export function SignOutButton({ returnHome = false }: { returnHome?: boolean }) {
   const router = useRouter();

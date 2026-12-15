@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { ReportOptions } from "@/app/components/report-options";
+import { ReportOptions } from "@/app/components/trails/report-options";
 
 vi.mock("@/app/actions/trails/options", () => ({ updateTrailOption: vi.fn() }));
 

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/src/lib/auth-client";
 import { translations } from "@/src/lib/translations";
-import { useLocale } from "./locale-provider";
+import { useLocale } from "@/app/components/shared/locale-provider";
 
 const inputClassName =
   "mt-2 block w-full rounded-lg border border-stone-400 bg-white px-4 py-3 text-stone-900 transition placeholder:text-stone-500 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";

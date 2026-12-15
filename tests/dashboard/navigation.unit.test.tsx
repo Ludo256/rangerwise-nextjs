@@ -21,17 +21,17 @@ vi.mock("@/src/services/trails/trails", () => ({ getTrails: mocks.getTrails }));
 vi.mock("@/src/services/trails/trail-usages", () => ({ getUsageData: mocks.getUsageData }));
 vi.mock("@/src/services/trails/trail-condition-updates", () => ({ getTrailConditionUpdateData: mocks.getTrailConditionUpdateData }));
 vi.mock("@/src/services/displays/displays", () => ({ getDisplays: vi.fn() }));
-vi.mock("@/app/components/user-preferences-menu", () => ({ UserPreferencesMenu: () => null }));
-vi.mock("@/app/components/organization-forms", () => ({
+vi.mock("@/app/components/auth/user-preferences-menu", () => ({ UserPreferencesMenu: () => null }));
+vi.mock("@/app/components/organizations/organization-forms", () => ({
   EditMemberRoleForm: () => null, InviteMemberForm: () => null, LanguagesForm: () => null,
   PendingInvitations: () => null, RemoveMemberForm: () => null,
 }));
-vi.mock("@/app/components/onboarding-forms", () => ({ PendingInvitationAcceptance: () => null }));
-vi.mock("@/app/components/trail-forms", () => ({ TrailModule: () => <div>Trail management</div> }));
-vi.mock("@/app/components/trail-condition-reports", () => ({ TrailConditionUpdates: () => <div>Condition updates</div> }));
-vi.mock("@/app/components/report-options", () => ({ ReportOptions: () => <div>Option management</div> }));
-vi.mock("@/app/components/custom-roles", () => ({ CustomRoles: () => null }));
-vi.mock("@/app/components/display-forms", () => ({ DisplayModule: () => null }));
+vi.mock("@/app/components/onboarding/onboarding-forms", () => ({ PendingInvitationAcceptance: () => null }));
+vi.mock("@/app/components/trails/trail-forms", () => ({ TrailModule: () => <div>Trail management</div> }));
+vi.mock("@/app/components/trails/trail-condition-reports", () => ({ TrailConditionUpdates: () => <div>Condition updates</div> }));
+vi.mock("@/app/components/trails/report-options", () => ({ ReportOptions: () => <div>Option management</div> }));
+vi.mock("@/app/components/organizations/custom-roles", () => ({ CustomRoles: () => null }));
+vi.mock("@/app/components/displays/display-forms", () => ({ DisplayModule: () => null }));
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

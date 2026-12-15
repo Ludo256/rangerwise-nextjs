@@ -1,4 +1,4 @@
-import { NavRailList } from "../components/nav-rail-list";
+import { NavRailList } from "@/app/components/dashboard/nav-rail-list";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -11,22 +11,22 @@ import {
   getOrganizationView,
   hasOrganization,
 } from "@/src/services/organizations";
-import { UserPreferencesMenu } from "../components/user-preferences-menu";
-import { EditMemberRoleForm, InviteMemberForm, LanguagesForm, PendingInvitations, RemoveMemberForm } from "../components/organization-forms";
-import { PendingInvitationAcceptance } from "../components/onboarding-forms";
+import { UserPreferencesMenu } from "@/app/components/auth/user-preferences-menu";
+import { EditMemberRoleForm, InviteMemberForm, LanguagesForm, PendingInvitations, RemoveMemberForm } from "@/app/components/organizations/organization-forms";
+import { PendingInvitationAcceptance } from "@/app/components/onboarding/onboarding-forms";
 import { getTrails } from "@/src/services/trails/trails";
-import { TrailModule } from "../components/trail-forms";
-import { ReportOptions } from "../components/report-options";
-import { TrailUsageOptions } from "../components/trail-usages";
+import { TrailModule } from "@/app/components/trails/trail-forms";
+import { ReportOptions } from "@/app/components/trails/report-options";
+import { TrailUsageOptions } from "@/app/components/trails/trail-usages";
 import { getUsageData } from "@/src/services/trails/trail-usages";
-import { CustomRoles } from "../components/custom-roles";
-import { TrailConditionUpdates } from "../components/trail-condition-reports";
+import { CustomRoles } from "@/app/components/organizations/custom-roles";
+import { TrailConditionUpdates } from "@/app/components/trails/trail-condition-reports";
 import type { TrailOptionSelection } from "@/src/services/trails/trail-options";
 import { getTrailConditionUpdateData } from "@/src/services/trails/trail-condition-updates";
 import { getDisplays } from "@/src/services/displays/displays";
-import { DisplayModule } from "../components/display-forms";
-import { OrganizationSwitcher } from "../components/organization-switcher";
-import { Brand } from "../components/brand";
+import { DisplayModule } from "@/app/components/displays/display-forms";
+import { OrganizationSwitcher } from "@/app/components/organizations/organization-switcher";
+import { Brand } from "@/app/components/shared/brand";
 
 export const metadata: Metadata = { title: "Dashboard | RangerWise" };
 

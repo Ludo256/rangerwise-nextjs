@@ -2,8 +2,8 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getPublicTrailConditionUpdate } from "@/src/services/trails/trail-condition-updates";
-import { LocalTimestamp } from "../../components/local-timestamp";
-import { Brand } from "../../components/brand";
+import { LocalTimestamp } from "@/app/components/shared/local-timestamp";
+import { Brand } from "@/app/components/shared/brand";
 
 export default function PublicTrailPage({ params }: PageProps<"/trails/[trailId]">) {
   return (

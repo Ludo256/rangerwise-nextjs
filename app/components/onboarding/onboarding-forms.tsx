@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { completeOnboarding, createOnboardingOrganization, declineOnboardingInvitation } from "../actions/organizations";
+import { completeOnboarding, createOnboardingOrganization, declineOnboardingInvitation } from "@/app/actions/organizations";
 import { locales, translations, type Locale } from "@/src/lib/translations";
 import type { OrganizationActionState } from "@/src/services/organizations";
-import { useLocale } from "./locale-provider";
+import { useLocale } from "@/app/components/shared/locale-provider";
 import { InvitationDetails, useInvitationDetails } from "./invitation-details";
 
 const initialState: OrganizationActionState = { status: "idle" };

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
-import { createTrailConditionUpdate } from "../actions/trails/condition-updates";
-import { LocalTimestamp } from "./local-timestamp";
+import { createTrailConditionUpdate } from "@/app/actions/trails/condition-updates";
+import { LocalTimestamp } from "@/app/components/shared/local-timestamp";
 import type {
   ConditionTagOperation,
   TrailConditionUpdate,
@@ -13,7 +13,7 @@ import type {
 } from "@/src/services/trails/trail-condition-updates";
 import type { TrailOptionLabel } from "@/src/services/trails/trail-options";
 import { translations, type Locale } from "@/src/lib/translations";
-import { useLocale } from "./locale-provider";
+import { useLocale } from "@/app/components/shared/locale-provider";
 
 const initialState: TrailConditionUpdateActionState = { status: "idle" };
 const inputClass = "rounded-lg border border-stone-400 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";

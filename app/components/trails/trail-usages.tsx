@@ -1,11 +1,11 @@
 "use client";
 
 import { useActionState, useCallback, useId, useRef, useState, type ReactNode } from "react";
-import { updateUsage, updateUsageAssignment } from "../actions/trails/usages";
-import { useLocale } from "./locale-provider";
-import { Select } from "./select";
-import { Collapsible } from "./collapsible";
-import { useToast } from "./toast";
+import { updateUsage, updateUsageAssignment } from "@/app/actions/trails/usages";
+import { useLocale } from "@/app/components/shared/locale-provider";
+import { Select } from "@/app/components/shared/select";
+import { Collapsible } from "@/app/components/shared/collapsible";
+import { useToast } from "@/app/components/shared/toast";
 import { translations, type Locale } from "@/src/lib/translations";
 import type { Usage, UsageAssignment, UsageState } from "@/src/services/trails/trail-usages";
 

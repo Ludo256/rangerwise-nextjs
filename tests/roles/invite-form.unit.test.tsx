@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { InviteMemberForm, PendingInvitations } from "@/app/components/organization-forms";
-import { LocaleProvider } from "@/app/components/locale-provider";
+import { InviteMemberForm, PendingInvitations } from "@/app/components/organizations/organization-forms";
+import { LocaleProvider } from "@/app/components/shared/locale-provider";
 import { locales, translations } from "@/src/lib/translations";
 import { permissionKeys, type Permissions } from "@/src/lib/role-permissions";
 

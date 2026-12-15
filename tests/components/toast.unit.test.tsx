@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { LocaleProvider } from "@/app/components/locale-provider";
-import { ToastProvider, useToast } from "@/app/components/toast";
+import { LocaleProvider } from "@/app/components/shared/locale-provider";
+import { ToastProvider, useToast } from "@/app/components/shared/toast";
 
 function Trigger() {
   const showToast = useToast();

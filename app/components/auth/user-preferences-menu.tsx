@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { updateDisplayLanguage } from "../actions/user-preferences";
-import { useLocale } from "./locale-provider";
+import { updateDisplayLanguage } from "@/app/actions/user-preferences";
+import { useLocale } from "@/app/components/shared/locale-provider";
 import { translations } from "@/src/lib/translations";
 import { SignOutButton } from "./sign-out-button";
-import { Select } from "./select";
+import { Select } from "@/app/components/shared/select";
 
 export function UserPreferencesMenu({ userName }: { userName?: string }) {
   const locale = useLocale();

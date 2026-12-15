@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
-import { updateDisplay } from "../actions/displays";
-import { useLocale } from "./locale-provider";
-import { Select } from "./select";
+import { updateDisplay } from "@/app/actions/displays";
+import { useLocale } from "@/app/components/shared/locale-provider";
+import { Select } from "@/app/components/shared/select";
 import { translations, type Locale } from "@/src/lib/translations";
 import type { Display, DisplayActionState, DisplayField } from "@/src/services/displays/displays";
 import type { Trail } from "@/src/services/trails/trails";

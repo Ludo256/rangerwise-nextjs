@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { authClient } from "@/src/lib/auth-client";
 import { translations } from "@/src/lib/translations";
-import { useLocale } from "./locale-provider";
+import { useLocale } from "@/app/components/shared/locale-provider";
 import { UserPreferencesMenu } from "./user-preferences-menu";
 
 export function AccountStatus() {

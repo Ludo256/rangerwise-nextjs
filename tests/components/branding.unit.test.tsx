@@ -3,13 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 import Home from "@/app/page";
-import { AuthPage } from "@/app/components/auth-page";
-import { Brand } from "@/app/components/brand";
-import { LocaleProvider } from "@/app/components/locale-provider";
+import { AuthPage } from "@/app/components/auth/auth-page";
+import { Brand } from "@/app/components/shared/brand";
+import { LocaleProvider } from "@/app/components/shared/locale-provider";
 import { translations } from "@/src/lib/translations";
 
-vi.mock("@/app/components/account-status", () => ({ AccountStatus: () => <a href="/login">Sign in</a> }));
-vi.mock("@/app/components/auth-form", () => ({ AuthForm: () => null }));
+vi.mock("@/app/components/auth/account-status", () => ({ AccountStatus: () => <a href="/login">Sign in</a> }));
+vi.mock("@/app/components/auth/auth-form", () => ({ AuthForm: () => null }));
 
 describe("RangerWise branding", () => {
   test("keeps the Forest & Sage app icon and shared logo in sync", () => {

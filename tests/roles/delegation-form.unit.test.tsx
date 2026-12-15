@@ -1,17 +1,17 @@
 import type { ComponentProps } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { EditMemberRoleForm, InviteMemberForm } from "@/app/components/organization-forms";
+import { EditMemberRoleForm, InviteMemberForm } from "@/app/components/organizations/organization-forms";
 import { updateOrganization } from "@/app/actions/organizations";
-import { LocaleProvider } from "@/app/components/locale-provider";
-import { ToastProvider } from "@/app/components/toast";
-import type { Select } from "@/app/components/select";
+import { LocaleProvider } from "@/app/components/shared/locale-provider";
+import { ToastProvider } from "@/app/components/shared/toast";
+import type { Select } from "@/app/components/shared/select";
 import type { CustomRole } from "@/src/services/organizations";
 import { permissionKeys, type Permissions } from "@/src/lib/role-permissions";
 import { translations } from "@/src/lib/translations";
 
 vi.mock("@/app/actions/organizations", () => ({ updateOrganization: vi.fn() }));
-vi.mock("@/app/components/select", () => ({
+vi.mock("@/app/components/shared/select", () => ({
   Select: ({ name, options, defaultValue, "aria-label": label }: ComponentProps<typeof Select>) =>
     <select name={name} defaultValue={defaultValue} aria-label={label}>
       {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}

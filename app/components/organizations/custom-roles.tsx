@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { updateCustomRole } from "../actions/organizations";
-import { useLocale } from "./locale-provider";
+import { updateCustomRole } from "@/app/actions/organizations";
+import { useLocale } from "@/app/components/shared/locale-provider";
 import {
   permissionGroups,
   permissionKeys,

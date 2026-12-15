@@ -1,15 +1,15 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { updateOrganization } from "../actions/organizations";
-import { useLocale } from "./locale-provider";
-import { Modal } from "./modal";
-import { Select } from "./select";
-import { useToast } from "./toast";
+import { updateOrganization } from "@/app/actions/organizations";
+import { useLocale } from "@/app/components/shared/locale-provider";
+import { Modal } from "@/app/components/shared/modal";
+import { Select } from "@/app/components/shared/select";
+import { useToast } from "@/app/components/shared/toast";
 import { translations, type Locale } from "@/src/lib/translations";
 import type { CustomRole, OrganizationActionState, PendingInvitation } from "@/src/services/organizations";
 import { canGrantPermissions, type Permissions } from "@/src/lib/role-permissions";
-import { LocalTimestamp } from "./local-timestamp";
+import { LocalTimestamp } from "@/app/components/shared/local-timestamp";
 
 const initialState: OrganizationActionState = { status: "idle" };
 const inputClass = "rounded-lg border border-stone-400 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";

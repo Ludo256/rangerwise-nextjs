@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { AuthForm } from "./auth-form";
-import { useLocale } from "./locale-provider";
+import { useLocale } from "@/app/components/shared/locale-provider";
 import { translations } from "@/src/lib/translations";
-import { Brand } from "./brand";
-import { ParkLandscape } from "./park-landscape";
+import { Brand } from "@/app/components/shared/brand";
+import { ParkLandscape } from "@/app/components/shared/illustrations/park-landscape";
 
 export function AuthPage({ mode }: { mode: "login" | "signup" }) {
   const text = translations[useLocale()];

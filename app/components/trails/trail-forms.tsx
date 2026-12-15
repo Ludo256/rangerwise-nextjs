@@ -1,15 +1,15 @@
 "use client";
 
 import { useActionState, useCallback, useId, useRef, useState } from "react";
-import { updateTrail } from "../actions/trails/trails";
-import { useLocale } from "./locale-provider";
-import { Select } from "./select";
+import { updateTrail } from "@/app/actions/trails/trails";
+import { useLocale } from "@/app/components/shared/locale-provider";
+import { Select } from "@/app/components/shared/select";
 import { translations, type Locale } from "@/src/lib/translations";
 import type { Trail, TrailActionState } from "@/src/services/trails/trails";
 import type { TrailDifficulty } from "@/src/db/schema/trails/trails";
 import type { Usage, UsageAssignment } from "@/src/services/trails/trail-usages";
 import { TrailUsageAssignments } from "./trail-usages";
-import { useToast } from "./toast";
+import { useToast } from "@/app/components/shared/toast";
 
 const initialState: TrailActionState = { status: "idle" };
 const inputClass = "rounded-lg border border-stone-400 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";

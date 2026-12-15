@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { updateOrganization } from "@/app/actions/organizations";
-import { LocaleProvider } from "@/app/components/locale-provider";
-import { RemoveMemberForm } from "@/app/components/organization-forms";
+import { LocaleProvider } from "@/app/components/shared/locale-provider";
+import { RemoveMemberForm } from "@/app/components/organizations/organization-forms";
 import { translations } from "@/src/lib/translations";
 import type { OrganizationActionState } from "@/src/services/organizations";
 

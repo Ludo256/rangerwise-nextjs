@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { authClient } from "@/src/lib/auth-client";
 import { translations } from "@/src/lib/translations";
-import { useLocale } from "./locale-provider";
+import { useLocale } from "@/app/components/shared/locale-provider";
 import { InvitationDetails, useInvitationDetails } from "./invitation-details";
-import { Brand } from "./brand";
+import { Brand } from "@/app/components/shared/brand";
 
 export function InvitationLanding() {
   const text = translations[useLocale()];

@@ -32,7 +32,7 @@ sage route with connected points. It represents stewardship and connected
 information. The full lockup pairs the badge with the wordmark **RangerWise**,
 with the capital `R` and `W` preserved in both English and French.
 
-- Use the shared [`Brand` component](../app/components/brand.tsx) for the
+- Use the shared [`Brand` component](../app/components/shared/brand.tsx) for the
   full lockup. Its shield is decorative because the adjacent wordmark supplies
   the name. A link using it must retain the accessible name “RangerWise”.
 - The standalone app icon is [`app/icon.svg`](../app/icon.svg). Its shield
@@ -99,9 +99,9 @@ components, and do not rely on color alone to convey meaning.
 
 ## Interaction, accessibility, and language
 
-- Reuse existing controls such as [`Select`](../app/components/select.tsx),
-  [`Modal`](../app/components/modal.tsx), the animated
-  [`Collapsible`](../app/components/collapsible.tsx) shell for expandable content,
+- Reuse existing controls such as [`Select`](../app/components/shared/select.tsx),
+  [`Modal`](../app/components/shared/modal.tsx), the animated
+  [`Collapsible`](../app/components/shared/collapsible.tsx) shell for expandable content,
   and the shared toast system rather
   than introducing competing patterns. Preserve keyboard support, visible
   focus, accessible labels, and screen-reader status and error messages.

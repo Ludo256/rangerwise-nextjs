@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { updateTrailOption } from "../actions/trails/options";
+import { updateTrailOption } from "@/app/actions/trails/options";
 import type { TrailOption } from "@/src/services/trails/trail-options";
 import type { TrailOptionActionState } from "@/src/services/trails/trail-options";
 import { translations, type Locale } from "@/src/lib/translations";
-import { useLocale } from "./locale-provider";
+import { useLocale } from "@/app/components/shared/locale-provider";
 
 const initialState: TrailOptionActionState = { status: "idle" };
 const inputClass = "rounded-lg border border-stone-400 bg-white px-3 py-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";

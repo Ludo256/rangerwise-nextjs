@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import { Collapsible } from "@/app/components/collapsible";
+import { Collapsible } from "@/app/components/shared/collapsible";
 
 describe("Collapsible", () => {
   test("toggles accessible content without discarding edited values", () => {

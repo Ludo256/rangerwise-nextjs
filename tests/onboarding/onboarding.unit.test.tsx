@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { CreateOrganizationForm, AcceptInvitationForm } from "@/app/components/onboarding-forms";
-import { LocaleProvider } from "@/app/components/locale-provider";
+import { CreateOrganizationForm, AcceptInvitationForm } from "@/app/components/onboarding/onboarding-forms";
+import { LocaleProvider } from "@/app/components/shared/locale-provider";
 import { locales, translations } from "@/src/lib/translations";
 
 const mocks = vi.hoisted(() => ({

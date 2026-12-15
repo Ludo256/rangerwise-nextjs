@@ -43,6 +43,24 @@ Use corresponding module folders for access points, roads, and other asset
 types as those domains are implemented. Keep genuinely shared infrastructure
 and cross-domain code in shared locations.
 
+### UI components
+
+Components follow the same module boundaries under `app/components/`:
+
+- `trails/`: trail selection and editing, usages, condition updates, and options.
+- `displays/`: display editing.
+- `organizations/`: members, roles, languages, and organization switching.
+- `onboarding/`: organization setup and invitation acceptance.
+- `auth/`: sign-in, sign-up, account status, sign-out, and user preferences.
+- `dashboard/`: dashboard-specific navigation.
+- `shared/`: reusable UI controls, locale and toast providers, timestamps, and
+  branding. Shared visual assets live in `shared/illustrations/`.
+
+Keep module-specific composition in its module folder, even when it uses shared
+controls. Shared components must not depend on module-specific components.
+Colocate CSS modules with their component. Import components directly from their
+owning folder rather than adding re-export barrels or compatibility wrappers.
+
 ## Testing architecture
 
 Test at the boundary that owns the behavior:

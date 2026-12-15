@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/src/lib/auth-guard";
 import { getCurrentDisplayLanguage } from "@/src/lib/user-preferences";
 import { translations } from "@/src/lib/translations";
-import { UserPreferencesMenu } from "../components/user-preferences-menu";
-import { AcceptInvitationForm, CreateOrganizationForm } from "../components/onboarding-forms";
-import { Brand } from "../components/brand";
+import { UserPreferencesMenu } from "@/app/components/auth/user-preferences-menu";
+import { AcceptInvitationForm, CreateOrganizationForm } from "@/app/components/onboarding/onboarding-forms";
+import { Brand } from "@/app/components/shared/brand";
 
 async function Onboarding() {
   const session = await getSession();

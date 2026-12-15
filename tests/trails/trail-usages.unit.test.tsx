@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { TrailUsageAssignments, TrailUsageOptions } from "@/app/components/trail-usages";
-import { ToastProvider } from "@/app/components/toast";
+import { TrailUsageAssignments, TrailUsageOptions } from "@/app/components/trails/trail-usages";
+import { ToastProvider } from "@/app/components/shared/toast";
 import { updateUsage, updateUsageAssignment } from "@/app/actions/trails/usages";
 
 vi.mock("@/app/actions/trails/usages", () => ({

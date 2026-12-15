@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import { TrailModule } from "@/app/components/trail-forms";
-import { ToastProvider } from "@/app/components/toast";
+import { TrailModule } from "@/app/components/trails/trail-forms";
+import { ToastProvider } from "@/app/components/shared/toast";
 import { updateTrail } from "@/app/actions/trails/trails";
 import type { Trail } from "@/src/services/trails/trails";
 

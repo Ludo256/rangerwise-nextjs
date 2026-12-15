@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import { CustomRoles } from "@/app/components/custom-roles";
-import { LocaleProvider } from "@/app/components/locale-provider";
+import { CustomRoles } from "@/app/components/organizations/custom-roles";
+import { LocaleProvider } from "@/app/components/shared/locale-provider";
 import { locales, translations } from "@/src/lib/translations";
 import { permissionGroups, permissionOperations } from "@/src/lib/role-permissions";
 

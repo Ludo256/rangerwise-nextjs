@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AuthPage } from "../components/auth-page";
+import { AuthPage } from "@/app/components/auth/auth-page";
 
 export const metadata: Metadata = { title: "Sign in | RangerWise" };
 

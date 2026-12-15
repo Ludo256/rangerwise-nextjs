@@ -1,7 +1,7 @@
 "use client";
 
 import { translations } from "@/src/lib/translations";
-import { useLocale } from "./locale-provider";
+import { useLocale } from "@/app/components/shared/locale-provider";
 import { ParkOperationsIllustration } from "./park-operations-illustration";
 
 export function ParkLandscape({ variant = "landscape" }: { variant?: "landscape" | "operations" }) {
