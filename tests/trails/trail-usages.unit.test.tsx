@@ -23,6 +23,8 @@ describe("trail usage editor", () => {
     expect(screen.queryByLabelText(/Name \(English\)/)).not.toBeInTheDocument();
     rerender(<TrailUsageOptions tenantId="tenant" languages={["en", "fr"]} usages={[usage]} canCreate canUpdate canDelete />);
     expect(screen.getByLabelText(/Name \(English\)/)).toHaveValue("Cycling");
+    expect(screen.getByLabelText("Name (English)")).toBeRequired();
+    expect(screen.getByLabelText("Name (French)")).toBeRequired();
     expect(screen.getByLabelText(/SVG icon/)).toHaveAttribute("accept", ".svg,image/svg+xml");
     fireEvent.click(screen.getByRole("button", { name: "Add usage" }));
     expect(screen.getByRole("heading", { name: "Add usage" })).toBeInTheDocument();

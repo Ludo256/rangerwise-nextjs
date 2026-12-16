@@ -53,7 +53,7 @@ function UsageOptionForm({ tenantId, languages, usage, onDirty, onSaved, deleteA
     <input type="hidden" name="id" value={usage?.id ?? ""} />
     <div className="grid gap-3 sm:grid-cols-2">
       {(["en", "fr"] as const).map((language) => <label key={language} className="flex flex-col gap-1 text-sm font-medium">
-        {text.name} ({language === "en" ? text.english : text.french}) {languages.includes(language) && `— ${text.trailRequired}`}
+        {text.name} ({language === "en" ? text.english : text.french})
         <input className={input} name={language} maxLength={120} required={languages.includes(language)} value={names[language]}
           onChange={(event) => setNames((current) => ({ ...current, [language]: event.target.value }))} />
       </label>)}

@@ -19,6 +19,7 @@ export type TrailConditionUpdateData = {
   invalidSelection: boolean;
   trails: { id: string; parentId: string | null; en: string | null; fr: string | null; isPublic: boolean }[];
   selectedTrail: { id: string; parentId: string | null; en: string | null; fr: string | null; isPublic: boolean } | null;
+  currentConditions: { trailId: string; statusId: string; conditionTagIds: string[] }[];
   statuses: TrailOptionLabel[];
   conditionTags: TrailOptionLabel[];
   updates: TrailConditionUpdate[];
@@ -40,6 +41,7 @@ export async function getTrailConditionUpdateData(
       invalidSelection: Boolean(requestedTrailId),
       trails: [],
       selectedTrail: null,
+      currentConditions: [],
       statuses: [],
       conditionTags: [],
       updates: [],
@@ -58,6 +60,7 @@ export async function getTrailConditionUpdateData(
         invalidSelection: false,
         trails: [],
         selectedTrail: null,
+        currentConditions: [],
         statuses: [],
         conditionTags: [],
         updates: [],
@@ -75,25 +78,48 @@ export async function getTrailConditionUpdateData(
         invalidSelection: false,
         trails: [],
         selectedTrail: null,
+        currentConditions: [],
         statuses: [],
         conditionTags: [],
         updates: [],
         canCreate: false,
       };
     }
-    const trails = await tx.execute<TrailConditionUpdateData["trails"][number]>(sql`
-      select t.id, t.parent_id as "parentId", n.en, n.fr, t.is_public as "isPublic"
+    const trailRows = await tx.execute<TrailConditionUpdateData["trails"][number] & {
+      currentStatusId: string | null;
+      currentConditionTagIds: string[];
+    }>(sql`
+      select t.id, t.parent_id as "parentId", n.en, n.fr, t.is_public as "isPublic",
+        current_update.status_id as "currentStatusId",
+        array(
+          select ct.condition_tag_id::text from trail_condition_update_tags ct
+          where ct.tenant_id = t.tenant_id and ct.condition_update_id = current_update.id
+        ) as "currentConditionTagIds"
       from trails t join multilingual_texts n on n.tenant_id = t.tenant_id and n.id = t.name_id
+      left join lateral (
+        select r.id, r.status_id from trail_condition_updates r
+        join scheduled_actions a on a.tenant_id = r.tenant_id and a.id = r.action_id
+        where r.tenant_id = t.tenant_id and r.trail_id = t.id
+          and r.effective_at <= now() and a.applied_at is not null
+        order by r.effective_at desc, a.sequence desc limit 1
+      ) current_update on true
       where t.tenant_id = ${tenantId} and t.archived_at is null
       order by lower(coalesce(n.en, n.fr)), t.id`);
+    const trails = trailRows.map(({ id, parentId, en, fr, isPublic }) => ({ id, parentId, en, fr, isPublic }));
+    const currentConditions = trailRows.flatMap((trail) => trail.currentStatusId === null ? [] : [{
+      trailId: trail.id,
+      statusId: trail.currentStatusId,
+      conditionTagIds: trail.currentConditionTagIds,
+    }]);
     const selectedTrail = requestedTrailId
       ? trails.find((trail) => trail.id === requestedTrailId) ?? null
-      : trails[0] ?? null;
+      : null;
     if (requestedTrailId && !selectedTrail) {
       return {
         invalidSelection: true,
         trails: [...trails],
         selectedTrail: null,
+        currentConditions: [],
         statuses: [],
         conditionTags: [],
         updates: [],
@@ -141,6 +167,7 @@ export async function getTrailConditionUpdateData(
       invalidSelection: false,
       trails: [...trails],
       selectedTrail,
+      currentConditions,
       statuses: [...statuses],
       conditionTags: [...conditionTags],
       updates: [...updates],

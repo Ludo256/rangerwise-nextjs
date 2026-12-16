@@ -41,6 +41,8 @@ describe("trail editor", () => {
     const usage = within(details).getByRole("heading", { name: "Trail usages" });
     const save = within(details).getByRole("button", { name: "Save trail" });
     expect(name).toHaveValue("Forest");
+    expect(within(details).getByLabelText("Name (English)")).toBeRequired();
+    expect(within(details).getByLabelText("Name (French)")).toBeRequired();
     expect(name.compareDocumentPosition(usage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(save.parentElement).toContainElement(within(details).getByRole("button", { name: "Archive trail" }));
     expect(save.compareDocumentPosition(usage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

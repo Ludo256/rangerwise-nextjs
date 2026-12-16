@@ -82,7 +82,7 @@ function TrailForm({ tenantId, languages, trails, trail, canDelete, onDirty, onS
     <input type="hidden" name="id" value={trail?.id ?? ""} />
     <div className="grid gap-4 sm:grid-cols-2">
       {(["en", "fr"] as const).map((language) => <label key={language} className="flex flex-col gap-1 text-sm font-medium">
-        {text.name} ({language === "en" ? text.english : text.french}) {languages.includes(language) && `— ${text.trailRequired}`}
+        {text.name} ({language === "en" ? text.english : text.french})
         <input className={inputClass} name={language} value={values[language]} onChange={(event) => setField(language, event.target.value)} maxLength={120} required={languages.includes(language)} />
       </label>)}
       <label className="flex flex-col gap-1 text-sm font-medium">{text.trailParent}

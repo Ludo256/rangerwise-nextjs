@@ -130,6 +130,10 @@ credential. An asset appears at most once in a display.
 Immediate trail condition updates are supported. Future scheduling, applying
 future updates, editing updates, and cancelling updates are deferred. Road and
 access-point implementations are not yet covered by this boundary.
+The trail condition updates page starts with no trails selected unless a trail
+is explicitly specified in the page URL. For selected trails it summarizes
+current statuses and condition tags, with counts for options used by more than
+one selected trail; trails without a current status are also identified.
 Geographic data management and validation are not implemented.
 Trail usages are managed internally and are not yet shown on public pages or
 displays. They replace the previous bikes-allowed field.

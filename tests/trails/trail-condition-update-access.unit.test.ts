@@ -23,7 +23,7 @@ describe("trail condition report history access", () => {
     const report = { id: "report" };
     const execute = vi.fn()
       .mockResolvedValueOnce([]).mockResolvedValueOnce([{ "?column?": 1 }])
-      .mockResolvedValueOnce([{ allowed: true }]).mockResolvedValueOnce([trail])
+      .mockResolvedValueOnce([{ allowed: true }]).mockResolvedValueOnce([{ ...trail, currentStatusId: null, currentConditionTagIds: [] }])
       .mockResolvedValueOnce([]).mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ allowed: false }]).mockResolvedValueOnce([report]);
     mocks.getDb.mockReturnValue({ transaction: (run: (tx: { execute: typeof execute }) => unknown) => run({ execute }) });
@@ -32,5 +32,20 @@ describe("trail condition report history access", () => {
     expect(result.selectedTrail).toEqual(trail);
     expect(result.updates).toEqual([report]);
     expect(result.canCreate).toBe(false);
+  });
+
+  test("does not select a trail or load history without an explicit selection", async () => {
+    const trail = { id: trailId, parentId: null, en: "Trail", fr: null, isPublic: false };
+    const execute = vi.fn()
+      .mockResolvedValueOnce([]).mockResolvedValueOnce([{ "?column?": 1 }])
+      .mockResolvedValueOnce([{ allowed: true }]).mockResolvedValueOnce([{ ...trail, currentStatusId: null, currentConditionTagIds: [] }])
+      .mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ allowed: true }]);
+    mocks.getDb.mockReturnValue({ transaction: (run: (tx: { execute: typeof execute }) => unknown) => run({ execute }) });
+    const result = await getTrailConditionUpdateData("member", tenantId);
+    expect(result.trails).toEqual([trail]);
+    expect(result.selectedTrail).toBeNull();
+    expect(result.updates).toEqual([]);
+    expect(execute).toHaveBeenCalledTimes(7);
   });
 });

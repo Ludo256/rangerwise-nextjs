@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 import { createTrailConditionUpdate } from "@/app/actions/trails/condition-updates";
 import { LocalTimestamp } from "@/app/components/shared/local-timestamp";
+import { Select } from "@/app/components/shared/select";
 import type {
   ConditionTagOperation,
   TrailConditionUpdate,
@@ -165,6 +166,20 @@ export function TrailConditionUpdates({ tenantId, data }: { tenantId: string; da
     : undefined;
   const historyReady = selectedTrail && data.selectedTrail?.id === selectedTrail.id;
   const countText = text.trailsSelectedCount.replace("{count}", String(selected.size));
+  const statusCounts = new Map<string, number>();
+  const conditionCounts = new Map<string, number>();
+  let noStatusCount = selected.size;
+  for (const condition of data.currentConditions) {
+    if (!selected.has(condition.trailId)) continue;
+    noStatusCount--;
+    statusCounts.set(condition.statusId, (statusCounts.get(condition.statusId) ?? 0) + 1);
+    for (const id of condition.conditionTagIds) {
+      conditionCounts.set(id, (conditionCounts.get(id) ?? 0) + 1);
+    }
+  }
+  function withCount(label: string, count: number) {
+    return count > 1 ? `${label} (${count})` : label;
+  }
 
   if (!data.trails.length) {
     return <p className="mt-5 rounded-xl border border-stone-200 bg-white p-5 text-stone-600">{text.noTrailsForReports}</p>;
@@ -173,20 +188,6 @@ export function TrailConditionUpdates({ tenantId, data }: { tenantId: string; da
   return (
     <div className="mt-5 grid max-w-7xl gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
       <div className="min-w-0 space-y-6">
-        <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">{text.selectedTrails}</h2>
-            <p aria-live="polite" className="rounded-full bg-emerald-100 px-4 py-2 text-sm font-semibold text-emerald-950">{countText}</p>
-          </div>
-          <div className="mt-3 max-h-60 overflow-auto">
-            <TrailTree trails={data.trails} selected={selected} onlySelected search="" onToggle={toggleTrail} disabled={pending} />
-          </div>
-          {selected.size > 0 && (
-            <button type="button" onClick={() => changeSelection(new Set())} disabled={pending}
-              className="mt-3 text-sm font-medium text-emerald-900 underline disabled:opacity-50">{text.clearSelection}</button>
-          )}
-        </div>
-
         <section aria-labelledby="all-trails-heading" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="all-trails-heading" className="text-lg font-semibold">{text.allTrails}</h2>
@@ -205,6 +206,43 @@ export function TrailConditionUpdates({ tenantId, data }: { tenantId: string; da
 
       </div>
       <div className="min-w-0 space-y-6">
+        <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">{text.selectedTrails}</h2>
+            <p aria-live="polite" className="rounded-full bg-emerald-100 px-4 py-2 text-sm font-semibold text-emerald-950">{countText}</p>
+          </div>
+          <div className="mt-3 max-h-60 overflow-auto">
+            <TrailTree trails={data.trails} selected={selected} onlySelected search="" onToggle={toggleTrail} disabled={pending} />
+          </div>
+          {selected.size > 0 && (
+            <div className="mt-4 border-t border-stone-200 pt-4 text-sm">
+              <h3 className="font-semibold">{text.currentConditions}</h3>
+              <p className="mt-2 font-medium">{text.reportStatus}</p>
+              <ul className="mt-1 flex flex-wrap gap-2">
+                {data.statuses.filter((status) => statusCounts.has(status.id)).map((status) => (
+                  <li key={status.id} className="rounded-full bg-stone-100 px-3 py-1">
+                    {withCount(labelFor(status, locale), statusCounts.get(status.id)!)}
+                  </li>
+                ))}
+                {noStatusCount > 0 && <li className="rounded-full bg-stone-100 px-3 py-1">{withCount(text.noCurrentStatus, noStatusCount)}</li>}
+              </ul>
+              <p className="mt-3 font-medium">{text.conditionLabels}</p>
+              {conditionCounts.size > 0 ? (
+                <ul className="mt-1 flex flex-wrap gap-2">
+                  {data.conditionTags.filter((tag) => conditionCounts.has(tag.id)).map((tag) => (
+                    <li key={tag.id} className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-900">
+                      {withCount(labelFor(tag, locale), conditionCounts.get(tag.id)!)}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mt-1 text-stone-600">{text.noConditionLabels}</p>}
+            </div>
+          )}
+          {selected.size > 0 && (
+            <button type="button" onClick={() => changeSelection(new Set())} disabled={pending}
+              className="mt-3 text-sm font-medium text-emerald-900 underline disabled:opacity-50">{text.clearSelection}</button>
+          )}
+        </div>
         <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
           {data.canCreate ? (
             <form action={action} onSubmit={() => setShowFeedback(true)}>
@@ -215,25 +253,23 @@ export function TrailConditionUpdates({ tenantId, data }: { tenantId: string; da
               <p className="mt-2 text-sm text-stone-600">{text.bulkReportHint}</p>
               <label className="mt-4 flex max-w-md flex-col gap-1 text-sm font-medium">
                 {text.reportStatus}
-                <select className={inputClass} name="statusId" value={statusId}
-                  onChange={(event) => setStatusId(event.target.value)}>
-                  <option value="">{text.keepCurrentStatus}</option>
-                  {data.statuses.map((status) => <option key={status.id} value={status.id}>{labelFor(status, locale)}</option>)}
-                </select>
+                <Select name="statusId" value={statusId} onValueChange={setStatusId} options={[
+                  { value: "", label: text.keepCurrentStatus },
+                  ...data.statuses.map((status) => ({ value: status.id, label: labelFor(status, locale) })),
+                ]} />
               </label>
               {!data.statuses.length && <p className="mt-2 text-sm text-amber-900">{text.noStatusOptions}</p>}
               <label className="mt-4 flex max-w-md flex-col gap-1 text-sm font-medium">
                 {text.conditionLabels}
-                <select className={inputClass} name="conditionOperation" value={conditionOperation}
-                  onChange={(event) => {
-                    const value = event.target.value;
+                <Select name="conditionOperation" value={conditionOperation}
+                  onValueChange={(value) => {
                     if (value === "keep" || value === "add" || value === "remove" || value === "replace") setConditionTagOperation(value);
-                  }}>
-                  <option value="keep">{text.keepConditionLabels}</option>
-                  <option value="add">{text.addConditionLabels}</option>
-                  <option value="remove">{text.removeConditionLabels}</option>
-                  <option value="replace">{text.replaceConditionLabels}</option>
-                </select>
+                  }} options={[
+                    { value: "keep", label: text.keepConditionLabels },
+                    { value: "add", label: text.addConditionLabels },
+                    { value: "remove", label: text.removeConditionLabels },
+                    { value: "replace", label: text.replaceConditionLabels },
+                  ]} />
               </label>
               {conditionOperation !== "keep" && (
                 <fieldset className="mt-4">

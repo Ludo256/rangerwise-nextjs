@@ -58,6 +58,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail condit
       .toEqual({ status: "success", count: 1 });
     const history = await getTrailConditionUpdateData("member", fixture.tenantId, trailId);
     expect(history.updates[0].conditionTags).toEqual([{ id: tagId, en: "Muddy", fr: null }]);
+    expect(history.currentConditions).toContainEqual({ trailId, statusId, conditionTagIds: [tagId] });
     expect((await getPublicTrailConditionUpdate(trailId))?.conditionTags).toEqual([{ en: "Muddy", fr: null }]);
     const events = await fixture.db`select entity_type, entity_id from data_audit_events
       where entity_type in ('trail_condition_updates', 'trail_condition_update_tags', 'scheduled_action_tags')`;
@@ -75,6 +76,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail condit
     const [name] = await fixture.db`insert into multilingual_texts (tenant_id, en) values (${fixture.tenantId}, 'Second') returning id`;
     const [second] = await fixture.db`insert into trails (tenant_id, name_id, difficulty, dogs_allowed, is_public)
       values (${fixture.tenantId}, ${name.id}, 'easy', false, false) returning id`;
+    const beforeUpdate = await getTrailConditionUpdateData("owner", fixture.tenantId);
+    expect(beforeUpdate.trails).toContainEqual(expect.objectContaining({ id: second.id }));
+    expect(beforeUpdate.currentConditions.find((condition) => condition.trailId === second.id)).toBeUndefined();
     const [otherStatus] = await fixture.db`with name as (insert into multilingual_texts (tenant_id, en)
       values (${fixture.tenantId}, 'Closed') returning id)
       insert into trail_statuses (tenant_id, name_id) select ${fixture.tenantId}, id from name returning id`;
@@ -92,6 +96,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail condit
     expect(firstHistory.updates[0]).toMatchObject({ statusId, conditionTags: [{ id: tagId }] });
     expect(secondHistory.updates[0].statusId).toBe(otherStatus.id);
     expect(secondHistory.updates[0].conditionTags.map((tag) => tag.id).sort()).toEqual([tagId, otherTag.id].sort());
+    expect(firstHistory.currentConditions).toEqual(expect.arrayContaining([
+      { trailId, statusId, conditionTagIds: [tagId] },
+      expect.objectContaining({ trailId: second.id, statusId: otherStatus.id,
+        conditionTagIds: expect.arrayContaining([tagId, otherTag.id]) }),
+    ]));
     expect(secondHistory.updates[1].conditionTags.map((tag) => tag.id)).toEqual([otherTag.id]);
     expect(await createTrailConditionUpdate("owner", fixture.tenantId, [trailId, second.id], null, "replace", [otherTag.id]))
       .toEqual({ status: "success", count: 2 });
@@ -189,8 +198,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL && !process.env.CI)("trail condit
       await fixture.db`insert into trail_condition_updates (tenant_id, trail_id, action_id, status_id, author_id, effective_at)
         values (${fixture.tenantId}, ${trail.id}, ${action.id}, ${id}, 'owner', '2020-01-01T00:00:00Z')`;
     }
+    const [futureAction] = await fixture.db`insert into scheduled_actions
+      (tenant_id, trail_id, status_id, author_id, effective_at, applied_at)
+      values (${fixture.tenantId}, ${trail.id}, ${statusId}, 'owner', '2099-01-01T00:00:00Z', now()) returning id`;
+    await fixture.db`insert into trail_condition_updates (tenant_id, trail_id, action_id, status_id, author_id, effective_at)
+      values (${fixture.tenantId}, ${trail.id}, ${futureAction.id}, ${statusId}, 'owner', '2099-01-01T00:00:00Z')`;
     const history = await getTrailConditionUpdateData("owner", fixture.tenantId, trail.id);
     expect(history.updates.map((update) => update.statusId)).toEqual([status.id, statusId]);
+    expect(history.currentConditions).toContainEqual({ trailId: trail.id, statusId: status.id, conditionTagIds: [] });
     expect((await getPublicTrailConditionUpdate(trail.id))?.statusEn).toBe("Later");
   });
 
