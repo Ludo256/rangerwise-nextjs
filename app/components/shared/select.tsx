@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { useEffect, useRef, useState } from "react";
 
@@ -64,9 +65,7 @@ export function Select({
         >
           <span className="min-w-0 flex-1 truncate"><SelectPrimitive.Value /></span>
           <SelectPrimitive.Icon>
-            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4 shrink-0 text-stone-500">
-              <path d="m5 7.5 5 5 5-5" />
-            </svg>
+            <Image src="/icons/chevron-down.svg" alt="" aria-hidden="true" width={20} height={20} className="h-4 w-4 shrink-0" />
           </SelectPrimitive.Icon>
         </SelectPrimitive.Trigger>
         <SelectPrimitive.Portal container={portalContainer}>
@@ -76,9 +75,7 @@ export function Select({
                 <SelectPrimitive.Item key={option.value} value={`option:${option.value}`} className="relative flex cursor-default select-none items-center rounded-lg py-2 pl-3 pr-9 outline-none data-[highlighted]:bg-emerald-50 data-[highlighted]:text-emerald-900">
                   <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
                   <SelectPrimitive.ItemIndicator className="absolute right-3">
-                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-                      <path d="m4 10 4 4 8-8" />
-                    </svg>
+                    <Image src="/icons/check.svg" alt="" aria-hidden="true" width={20} height={20} className="h-4 w-4" />
                   </SelectPrimitive.ItemIndicator>
                 </SelectPrimitive.Item>
               ))}

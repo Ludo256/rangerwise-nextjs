@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/src/lib/auth-client";
@@ -10,12 +11,49 @@ import { useLocale } from "@/app/components/shared/locale-provider";
 const inputClassName =
   "mt-2 block w-full rounded-lg border border-stone-400 bg-white px-4 py-3 text-stone-900 transition placeholder:text-stone-500 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 
+function PasswordVisibilityToggle({
+  visible,
+  label,
+  targetId,
+  onToggle,
+}: {
+  visible: boolean;
+  label: string;
+  targetId: string;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-controls={targetId}
+      aria-label={label}
+      onClick={onToggle}
+      className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-emerald-800 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+    >
+      <Image
+        src={visible ? "/icons/eye.svg" : "/icons/eye-off.svg"}
+        alt=""
+        aria-hidden="true"
+        width={24}
+        height={24}
+        className="h-5 w-5"
+      />
+    </button>
+  );
+}
+
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
   const text = translations[useLocale()];
   const isSignup = mode === "signup";
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [confirmationVisible, setConfirmationVisible] = useState(false);
+
+  function clearError() {
+    setError("");
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,7 +110,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   return (
-    <form method="post" onSubmit={handleSubmit} className="mt-8 space-y-5">
+    <form
+      method="post"
+      onSubmit={handleSubmit}
+      aria-busy={pending}
+      className="mt-8 space-y-5"
+    >
       {isSignup && (
         <div>
           <label htmlFor="name" className="text-sm font-semibold text-stone-800">
@@ -84,6 +127,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             type="text"
             autoComplete="name"
             required
+            onChange={clearError}
             className={inputClassName}
           />
         </div>
@@ -98,6 +142,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           type="email"
           autoComplete="email"
           required
+          onChange={clearError}
           className={inputClassName}
         />
       </div>
@@ -105,17 +150,26 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <label htmlFor="password" className="text-sm font-semibold text-stone-800">
           {text.password}
         </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete={isSignup ? "new-password" : "current-password"}
-          required
-          minLength={isSignup ? 8 : undefined}
-          maxLength={isSignup ? 128 : undefined}
-          aria-describedby={isSignup ? "password-hint" : undefined}
-          className={inputClassName}
-        />
+        <div className="relative">
+          <input
+            id="password"
+            name="password"
+            type={passwordVisible ? "text" : "password"}
+            autoComplete={isSignup ? "new-password" : "current-password"}
+            required
+            minLength={isSignup ? 8 : undefined}
+            maxLength={isSignup ? 128 : undefined}
+            aria-describedby={isSignup ? "password-hint" : undefined}
+            onChange={clearError}
+            className={`${inputClassName} pr-14`}
+          />
+          <PasswordVisibilityToggle
+            visible={passwordVisible}
+            label={passwordVisible ? text.hidePassword : text.showPassword}
+            targetId="password"
+            onToggle={() => setPasswordVisible((visible) => !visible)}
+          />
+        </div>
         {isSignup && (
           <p id="password-hint" className="mt-2 text-sm text-stone-500">
             {text.passwordHint}
@@ -130,14 +184,30 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           >
             {text.confirmPassword}
           </label>
-          <input
-            id="confirmPassword"
-            name="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            required
-            className={inputClassName}
-          />
+          <div className="relative">
+            <input
+              id="confirmPassword"
+              name="confirmPassword"
+              type={confirmationVisible ? "text" : "password"}
+              autoComplete="new-password"
+              required
+              minLength={8}
+              maxLength={128}
+              aria-describedby="password-hint"
+              onChange={clearError}
+              className={`${inputClassName} pr-14`}
+            />
+            <PasswordVisibilityToggle
+              visible={confirmationVisible}
+              label={
+                confirmationVisible
+                  ? text.hideConfirmPassword
+                  : text.showConfirmPassword
+              }
+              targetId="confirmPassword"
+              onToggle={() => setConfirmationVisible((visible) => !visible)}
+            />
+          </div>
         </div>
       )}
       {error && (

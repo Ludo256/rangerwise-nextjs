@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useActionState, useId, useState } from "react";
 import { updateOrganization } from "@/app/actions/organizations";
 import { useLocale } from "@/app/components/shared/locale-provider";
@@ -119,9 +120,8 @@ function PendingInvitationRow({ tenantId, invitation, onRevoked }: { tenantId: s
     <button type="button" aria-expanded={open} aria-controls={detailsId} onClick={() => setOpen(!open)}
       className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg py-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
       <span className="min-w-0 break-words font-medium">{invitation.email} · {invitation.expired ? text.invitationExpired : text.invitationPending}</span>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`h-4 w-4 shrink-0 text-stone-600 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}>
-        <path d="m6 9 6 6 6-6" />
-      </svg>
+      <Image src="/icons/chevron-down-small.svg" alt="" aria-hidden="true" width={24} height={24}
+        className={`h-4 w-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
     </button>
     <div id={detailsId} aria-hidden={!open} inert={!open}
       className={`grid transition-[grid-template-rows,opacity] duration-200 ease-in-out motion-reduce:transition-none ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>

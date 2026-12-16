@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useId, useState, type ReactNode } from "react";
 import styles from "./collapsible.module.css";
 
@@ -14,10 +15,8 @@ export function Collapsible({ title, icon, children }: {
       className="flex w-full items-center gap-3 p-3 text-left hover:bg-stone-50">
       {icon}
       <span className="min-w-0 flex-1 break-words font-medium">{title}</span>
-      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"
-        className={`${styles.chevron} h-4 w-4 shrink-0 text-stone-500`} data-expanded={expanded}>
-        <path d="m5 7.5 5 5 5-5" />
-      </svg>
+      <Image src="/icons/chevron-down.svg" alt="" aria-hidden="true" width={20} height={20}
+        className={`${styles.chevron} h-4 w-4 shrink-0`} data-expanded={expanded} />
     </button>
     <div id={contentId} className={styles.content} data-expanded={expanded} aria-hidden={!expanded} inert={!expanded}>
       <div className="min-h-0 overflow-hidden">

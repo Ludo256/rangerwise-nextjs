@@ -2,7 +2,7 @@ import { NavRailList } from "@/app/components/dashboard/nav-rail-list";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { getSession } from "@/src/lib/auth-guard";
 import { getCurrentDisplayLanguage } from "@/src/lib/user-preferences";
 import { translations } from "@/src/lib/translations";
@@ -34,89 +34,56 @@ const modules: {
   id: string;
   name: keyof typeof translations.en;
   description: keyof typeof translations.en;
-  icon: ReactNode;
+  icon: ModuleIconName;
 }[] = [
   {
     id: "trails",
     name: "trails",
     description: "trailsDescription",
-    icon: (
-      <>
-        <path d="m3 19 6-10 4 6 2-3 6 7H3Z" />
-        <path d="m8 19 2-3" />
-        <circle cx="17" cy="6" r="2" />
-      </>
-    ),
+    icon: "trails",
   },
   {
     id: "access-points",
     name: "accessPoints",
     description: "accessPointsDescription",
-    icon: (
-      <>
-        <path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" />
-        <path d="M10 13V6h3a2.5 2.5 0 0 1 0 5h-3" />
-      </>
-    ),
+    icon: "access-points",
   },
   {
     id: "roads",
     name: "roads",
     description: "roadsDescription",
-    icon: (
-      <>
-        <path d="M7 3 3 21M17 3l4 18M12 3v3M12 10v4M12 18v3" />
-      </>
-    ),
+    icon: "roads",
   },
   {
     id: "timeline",
     name: "timeline",
     description: "timelineDescription",
-    icon: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </>
-    ),
+    icon: "timeline",
   },
   {
     id: "displays",
     name: "displays",
     description: "displaysDescription",
-    icon: (
-      <>
-        <rect x="3" y="4" width="18" height="14" rx="2" />
-        <path d="M8 21h8M12 18v3M7 8h4v6H7zM14 8h3M14 11h3M14 14h3" />
-      </>
-    ),
+    icon: "displays",
   },
   {
     id: "organization",
     name: "organization",
     description: "organizationDescription",
-    icon: (
-      <>
-        <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 9h.01M15 9h.01M9 12h.01M15 12h.01" />
-      </>
-    ),
+    icon: "organization",
   },
 ];
 
-function ModuleIcon({ children, className }: { children: ReactNode; className?: string }) {
+type ModuleIconName = "trails" | "access-points" | "roads" | "timeline" | "displays" | "organization";
+
+function ModuleIcon({ icon, className }: { icon: ModuleIconName; className?: string }) {
+  const mask = `url(/icons/modules/${icon}.svg)`;
   return (
-    <svg
+    <span
       aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      {children}
-    </svg>
+      className={`module-icon ${className ?? ""}`}
+      style={{ maskImage: mask, WebkitMaskImage: mask }}
+    />
   );
 }
 
@@ -385,7 +352,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
                           : "text-stone-600 group-hover:bg-emerald-100"
                       }`}
                     >
-                      <ModuleIcon className="nav-rail-icon h-6 w-6">{module.icon}</ModuleIcon>
+                      <ModuleIcon icon={module.icon} className="nav-rail-icon h-6 w-6" />
                     </span>
                     <span className={`nav-rail-label ${selected ? "font-semibold text-emerald-900" : ""}`}>
                       {text[module.name]}
@@ -526,7 +493,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
             className="max-w-2xl rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8"
           >
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
-              <ModuleIcon className="h-6 w-6">{selectedModule.icon}</ModuleIcon>
+              <ModuleIcon icon={selectedModule.icon} className="h-6 w-6" />
             </div>
             <p className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800">
               {text.comingSoon}

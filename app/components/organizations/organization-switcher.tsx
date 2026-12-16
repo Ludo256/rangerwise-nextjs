@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 type Organization = { id: string; name: string };
@@ -22,9 +23,7 @@ export function OrganizationSwitcher({
           <summary aria-label={`${switchLabel}: ${selected.name}`} className="flex max-w-full cursor-pointer list-none items-center gap-2 rounded-lg border border-stone-400 bg-stone-50 px-3 py-2 text-sm text-stone-900 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 [&::-webkit-details-marker]:hidden">
             <span className="text-stone-500">{label}</span>
             <span className="max-w-40 truncate font-semibold sm:max-w-56">{selected.name}</span>
-            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4 shrink-0 text-stone-500">
-              <path d="m5 7.5 5 5 5-5" />
-            </svg>
+            <Image src="/icons/chevron-down.svg" alt="" aria-hidden="true" width={20} height={20} className="h-4 w-4 shrink-0" />
           </summary>
           <nav aria-label={switchLabel} className="absolute right-0 z-30 mt-2 max-h-64 w-64 max-w-[calc(100vw-3rem)] overflow-y-auto rounded-xl border border-stone-200 bg-white p-1 shadow-lg">
             {organizations.map((organization) => (

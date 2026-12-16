@@ -66,6 +66,18 @@ body {
   --rail-y: -200px;
 }
 
+.module-icon {
+  display: block;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
 .nav-rail::before {
   content: "";
   position: absolute;

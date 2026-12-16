@@ -54,7 +54,8 @@ Components follow the same module boundaries under `app/components/`:
 - `auth/`: sign-in, sign-up, account status, sign-out, and user preferences.
 - `dashboard/`: dashboard-specific navigation.
 - `shared/`: reusable UI controls, locale and toast providers, timestamps, and
-  branding. Shared visual assets live in `shared/illustrations/`.
+  branding components. Reusable SVG assets live in `public/`, grouped under
+  `icons/`, `icons/usages/`, and `illustrations/`.
 
 Keep module-specific composition in its module folder, even when it uses shared
 controls. Shared components must not depend on module-specific components.

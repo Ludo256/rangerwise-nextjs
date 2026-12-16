@@ -96,7 +96,7 @@ export async function initializeOrganization(tx: Transaction, tenantId: string):
   await insertTrailOptions(tx, tenantId, "trail_condition_tags", starterTags);
 
   const usages = await Promise.all(starterUsages.map(async (usage) => {
-    const icon = await readFile(join(process.cwd(), "src/services/onboarding/icons", usage.icon), "utf8");
+    const icon = await readFile(join(process.cwd(), "public/icons/usages", usage.icon), "utf8");
     if (!isSafeSvgIcon(icon)) throw new Error(`Invalid starter usage icon: ${usage.icon}`);
     return { ...usage, icon };
   }));

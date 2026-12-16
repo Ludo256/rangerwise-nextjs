@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useCallback, useId, useRef, useState } from "react";
+import Image from "next/image";
 import { updateTrail } from "@/app/actions/trails/trails";
 import { useLocale } from "@/app/components/shared/locale-provider";
 import { Select } from "@/app/components/shared/select";
@@ -21,12 +22,23 @@ function trailName(trail: Trail, locale: Locale) {
 }
 
 function DifficultySymbol({ difficulty }: { difficulty: TrailDifficulty }) {
-  return <svg aria-hidden="true" viewBox="0 0 42 18" className="inline-block h-5 w-12 align-middle">
-    {difficulty === "easy" ? <circle cx="9" cy="9" r="7" fill="#15803d" /> :
-      difficulty === "moderate" ? <rect x="2" y="2" width="14" height="14" fill="#1d4ed8" /> :
-        Array.from({ length: difficulty === "hard" ? 1 : difficulty === "very_hard" ? 2 : 3 }, (_, i) =>
-          <path key={i} d={`M${7 + i * 13} 1 L${13 + i * 13} 9 L${7 + i * 13} 17 L${1 + i * 13} 9 Z`} fill="#171717" />)}
-  </svg>;
+  const icon = {
+    easy: "easy",
+    moderate: "moderate",
+    hard: "hard",
+    very_hard: "very-hard",
+    extreme: "extreme",
+  }[difficulty];
+  return (
+    <Image
+      src={`/icons/difficulty-${icon}.svg`}
+      alt=""
+      aria-hidden="true"
+      width={42}
+      height={18}
+      className="inline-block h-5 w-12 align-middle"
+    />
+  );
 }
 
 function Feedback({ state }: { state: TrailActionState }) {
