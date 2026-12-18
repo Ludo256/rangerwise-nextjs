@@ -10,11 +10,9 @@ guidance, or a proposal.
 | Topic | Document | Status and scope |
 | --- | --- | --- |
 | Domain concepts and invariants | [data-model.md](./data-model.md) | Current domain reference; implementation boundaries are called out separately. |
-| Authentication and authorization | [authentication.md](./authentication.md) | Current application behavior, including known limitations. |
-| Roles and permission levels | [roles.md](./roles.md) | Current specification for organization-assigned role permissions. |
-| Audit records and limitations | [auditing.md](./auditing.md) | Current audit behavior and operational/privacy limitations. |
-| Application and test architecture | [architecture.md](./architecture.md) | Layer boundaries, module organization, and testing strategy. |
-| Local development | [development.md](./development.md) | Prerequisites, local setup, and common commands. |
+| Authentication integration | [authentication.md](./authentication.md) | Frontend token handling and API sign-in flow. |
+| Frontend architecture | [architecture.md](./architecture.md) | UI structure, API boundary, and frontend testing. |
+| Local development | [development.md](./development.md) | Prerequisites, API configuration, and common commands. |
 | Visual identity and accessibility | [visual-identity.md](./visual-identity.md) | Approved design guidance. |
 
 ## How to use these documents
@@ -26,7 +24,6 @@ guidance, or a proposal.
   implemented requirements.
 - If documents appear to conflict, prefer the source listed for that topic.
   Raise a documentation update when the source itself is ambiguous or stale.
-- HTTP API contracts do not yet have a maintained, consolidated reference.
-  Check the relevant route handlers and tests.
-- Record durable, accepted design decisions in [decisions/](./decisions/);
-  keep unresolved questions in the relevant topic document.
+- The backend Swagger UI is the API contract source: `http://localhost:3010/docs#/`.
+  Its response schemas are incomplete; verify actual response payloads with the
+  backend team before relying on undocumented fields.

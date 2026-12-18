@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { authClient } from "@/src/lib/auth-client";
+import { signOut as signOutAction } from "@/app/actions/auth";
 import { translations } from "@/src/lib/translations";
 import { useLocale } from "@/app/components/shared/locale-provider";
 
@@ -17,16 +17,12 @@ export function SignOutButton({ returnHome = false }: { returnHome?: boolean }) 
     setError("");
 
     try {
-      const result = await authClient.signOut();
-      if (result.error) {
-        setError(text.signOutError);
-        return;
-      }
+      await signOutAction();
 
       if (returnHome) {
         router.replace("/");
-        router.refresh();
       }
+      router.refresh();
     } catch {
       setError(text.connectionError);
     } finally {

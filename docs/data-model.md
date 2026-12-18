@@ -5,10 +5,9 @@ relationships, and invariants for RangerWise; it is not an API contract or a
 complete implementation inventory. See [the documentation guide](./index.md)
 for authoritative sources by topic.
 
-Authorization and audit behavior are documented in
-[authentication.md](./authentication.md) and [auditing.md](./auditing.md).
-HTTP API contracts do not yet have a maintained, consolidated reference; use
-the relevant route handlers and tests.
+Authentication integration is described in [authentication.md](./authentication.md).
+The backend API contract is published at `http://localhost:3010/docs#/`; this
+document is domain context for frontend work, not an implementation inventory.
 
 ## Purpose and tenancy
 
@@ -125,18 +124,12 @@ and include only active public assets. Internal displays are restricted to
 authorized organization members. A display's public identifier is not an access
 credential. An asset appears at most once in a display.
 
-## Implementation status
+## Frontend integration status
 
-Immediate trail condition updates are supported. Future scheduling, applying
-future updates, editing updates, and cancelling updates are deferred. Road and
-access-point implementations are not yet covered by this boundary.
-The trail condition updates page starts with no trails selected unless a trail
-is explicitly specified in the page URL. For selected trails it summarizes
-current statuses and condition tags, with counts for options used by more than
-one selected trail; trails without a current status are also identified.
-Geographic data management and validation are not implemented.
-Trail usages are managed internally and are not yet shown on public pages or
-displays. They replace the previous bikes-allowed field.
+This document records domain concepts only. The frontend currently reads
+organizations and trail catalog entries from the API. Other modules remain
+placeholders where the API contract or frontend integration is incomplete.
+Consult Swagger and the separate backend repository for implementation status.
 
 ## Open design questions
 

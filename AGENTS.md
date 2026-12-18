@@ -1,10 +1,11 @@
-## Pre-launch development
+## Frontend-only repository
 
-The app is not live. Do not design or request data migrations, backward
-compatibility, or legacy API support for existing app behavior unless the user
-explicitly asks for them. Change the current implementation and database
-baseline directly when needed. This does not authorize resetting or deleting
-any existing database; follow the repository's database safety procedures.
+This repository contains the RangerWise frontend. The backend API lives in a
+separate repository and is documented by its local Swagger UI at
+`http://localhost:3010/docs#/`. Do not add a local database, authentication
+server, API route handlers, or domain services here. Use the external API for
+application data and keep unsupported UI areas as explicit placeholders until
+the API provides the required operations.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -26,12 +27,10 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Project documentation
 
-Before changing application behavior or the database schema, read the relevant
-documentation in `docs/`. In particular, consult `docs/data-model.md` for the
-agreed domain model and implementation status, and `docs/authentication.md` for
-authentication, organization access, and authorization requirements. Keep
-relevant documentation in `docs/` aligned with implementation changes. Do not
-edit `README.md` unless the user explicitly asks you to.
+Before changing application behavior, read the relevant frontend guidance in
+`docs/`, especially `docs/architecture.md` and `docs/authentication.md`. Keep
+relevant documentation aligned with implementation changes. Do not edit
+`README.md` unless the user explicitly asks you to.
 
 ## Frontend visual identity
 

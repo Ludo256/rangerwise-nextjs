@@ -3,8 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { authClient } from "@/src/lib/auth-client";
+import { useActionState, useEffect, useState, type FormEvent } from "react";
+import { authenticate, type AuthActionState } from "@/app/actions/auth";
 import { translations } from "@/src/lib/translations";
 import { useLocale } from "@/app/components/shared/locale-provider";
 
@@ -46,76 +46,46 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
   const text = translations[useLocale()];
   const isSignup = mode === "signup";
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const [state, action, pending] = useActionState<AuthActionState, FormData>(authenticate, { status: "idle" });
+  const [validationError, setValidationError] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmationVisible, setConfirmationVisible] = useState(false);
 
+  useEffect(() => {
+    if (state.status !== "success") return;
+    router.replace(isSignup || sessionStorage.getItem("trails-invitation") ? "/onboarding" : "/dashboard");
+    router.refresh();
+  }, [isSignup, router, state.status]);
+
   function clearError() {
-    setError("");
+    setValidationError("");
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending) return;
-
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     const formData = new FormData(event.currentTarget);
-    const email = String(formData.get("email") ?? "").trim();
     const password = String(formData.get("password") ?? "");
 
-    if (isSignup) {
-      const name = String(formData.get("name") ?? "").trim();
-      if (!name) {
-        setError(text.enterName);
-        return;
-      }
-      if (password !== formData.get("confirmPassword")) {
-        setError(text.passwordsMismatch);
-        return;
-      }
+    if (isSignup && password !== formData.get("confirmPassword")) {
+      event.preventDefault();
+      setValidationError(text.passwordsMismatch);
+      return;
     }
-
-    setPending(true);
-    setError("");
-
-    try {
-      const result = isSignup
-        ? await authClient.signUp.email({
-            name: String(formData.get("name") ?? "").trim(),
-            email,
-            password,
-          })
-        : await authClient.signIn.email({ email, password });
-
-      if (result.error) {
-        setError(
-          result.error.status === 429
-            ? text.tooManyAttempts
-            : isSignup && result.error.status === 422
-              ? text.signupError
-              : !isSignup && result.error.status === 401
-                ? text.loginError
-                : text.genericAuthError,
-        );
-        return;
-      }
-
-      router.replace(isSignup || sessionStorage.getItem("trails-invitation") ? "/onboarding" : "/dashboard");
-      router.refresh();
-    } catch {
-      setError(text.connectionError);
-    } finally {
-      setPending(false);
-    }
+    setValidationError("");
   }
+
+  const error = validationError || (state.status === "invalid"
+    ? isSignup ? text.signupError : text.loginError
+    : state.status === "failed" ? text.connectionError : "");
 
   return (
     <form
-      method="post"
+      method="POST"
+      action={action}
       onSubmit={handleSubmit}
       aria-busy={pending}
       className="mt-8 space-y-5"
     >
+      <input type="hidden" name="mode" value={mode} />
       {isSignup && (
         <div>
           <label htmlFor="name" className="text-sm font-semibold text-stone-800">
@@ -123,13 +93,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </label>
           <input
             id="name"
-            name="name"
             type="text"
             autoComplete="name"
-            required
+            disabled
             onChange={clearError}
             className={inputClassName}
           />
+          <p className="mt-2 text-sm text-stone-500">{text.profileNameUnavailable}</p>
         </div>
       )}
       <div>
@@ -157,7 +127,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             type={passwordVisible ? "text" : "password"}
             autoComplete={isSignup ? "new-password" : "current-password"}
             required
-            minLength={isSignup ? 8 : undefined}
+            minLength={isSignup ? 12 : undefined}
             maxLength={isSignup ? 128 : undefined}
             aria-describedby={isSignup ? "password-hint" : undefined}
             onChange={clearError}
@@ -191,7 +161,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               type={confirmationVisible ? "text" : "password"}
               autoComplete="new-password"
               required
-              minLength={8}
+              minLength={12}
               maxLength={128}
               aria-describedby="password-hint"
               onChange={clearError}

@@ -1,7 +1,5 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { updateDisplayLanguage } from "@/app/actions/user-preferences";
 import Image from "next/image";
 import { useLocale } from "@/app/components/shared/locale-provider";
 import { translations } from "@/src/lib/translations";
@@ -11,19 +9,6 @@ import { Select } from "@/app/components/shared/select";
 export function UserPreferencesMenu({ userName }: { userName?: string }) {
   const locale = useLocale();
   const text = translations[locale];
-  const [error, setError] = useState("");
-  const [pending, startTransition] = useTransition();
-
-  function changeLanguage(language: string) {
-    setError("");
-    startTransition(async () => {
-      try {
-        await updateDisplayLanguage(language);
-      } catch {
-        setError(text.languageError);
-      }
-    });
-  }
 
   return (
     <details className="relative min-w-0 max-w-full">
@@ -44,17 +29,12 @@ export function UserPreferencesMenu({ userName }: { userName?: string }) {
         <Select
           id="display-language"
           value={locale}
-          disabled={pending}
-          onValueChange={changeLanguage}
+          disabled
+          onValueChange={() => undefined}
           className="mt-2 w-full py-2.5"
           options={[{ value: "en", label: text.english }, { value: "fr", label: text.french }]}
         />
-        {pending && <p className="mt-2 text-sm text-stone-600">{text.saving}</p>}
-        {error && (
-          <p role="alert" className="mt-2 text-sm text-red-800">
-            {error}
-          </p>
-        )}
+        <p className="mt-2 text-sm text-stone-500">{text.comingSoon}</p>
         <div className="mt-4 border-t border-stone-200 pt-4">
           <SignOutButton returnHome />
         </div>

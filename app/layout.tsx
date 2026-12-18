@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Suspense, type ReactNode } from "react";
 import { LocaleProvider } from "@/app/components/shared/locale-provider";
 import { ToastProvider } from "@/app/components/shared/toast";
-import { getCurrentDisplayLanguage } from "@/src/lib/user-preferences";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -21,22 +19,15 @@ export const metadata: Metadata = {
   description: "Connected park information for teams and visitors.",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <Suspense fallback={<LocaleProvider locale="en"><ToastProvider>{children}</ToastProvider></LocaleProvider>}>
-          <LocalizedApp>{children}</LocalizedApp>
-        </Suspense>
+        <LocaleProvider locale="en"><ToastProvider>{children}</ToastProvider></LocaleProvider>
       </body>
     </html>
   );
-}
-
-async function LocalizedApp({ children }: { children: ReactNode }) {
-  const locale = await getCurrentDisplayLanguage();
-  return <LocaleProvider locale={locale}><ToastProvider>{children}</ToastProvider></LocaleProvider>;
 }

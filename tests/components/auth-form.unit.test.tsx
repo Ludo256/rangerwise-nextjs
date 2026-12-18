@@ -8,13 +8,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
 }));
 
-vi.mock("@/src/lib/auth-client", () => ({
-  authClient: {
-    signIn: { email: vi.fn() },
-    signUp: { email: vi.fn() },
-  },
-}));
-
 function renderAuthForm(locale: Locale, mode: "login" | "signup") {
   render(
     <LocaleProvider locale={locale}>
@@ -46,7 +39,7 @@ describe("authentication password visibility", () => {
     const password = screen.getByLabelText(text.password);
     const confirmation = screen.getByLabelText(text.confirmPassword);
 
-    expect(confirmation).toHaveAttribute("minLength", "8");
+    expect(confirmation).toHaveAttribute("minLength", "12");
     expect(confirmation).toHaveAttribute("maxLength", "128");
 
     fireEvent.click(
