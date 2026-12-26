@@ -43,8 +43,13 @@ Other modules remain visible as placeholders where integration is unavailable.
 The Organization module lists active memberships and their published roles.
 Administrators with the relevant grants can add an existing user by email
 and assign a published role, or remove access by setting the membership to
-`INACTIVE`. Removal does not delete the user's account. Role creation,
-ownership changes, and invitations are not part of this page.
+`INACTIVE`. Removal does not delete the user's account. The Roles section reads
+the permission catalog from `GET /v1/permissions` and submits create, edit,
+and delete proposals through the role resource endpoints. Users who can approve
+their own role changes default to saving and publishing atomically through the
+batch endpoint, with a separate option to submit without publishing. Only
+published roles can be assigned. Reviewing existing drafts, ownership changes,
+and invitations remain out of scope.
 
 ## Testing
 

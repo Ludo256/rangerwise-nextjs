@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { authenticate, getCurrentUser, signOut } from "@/app/actions/auth";
 import { createOrganization } from "@/app/actions/organization-api";
 import { addOrganizationMember, removeOrganizationMember } from "@/app/actions/organization-members";
+import { proposeOrganizationRole } from "@/app/actions/organization-roles";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -134,4 +135,46 @@ test("removes organization access by deactivating the membership, not the accoun
     method: "PATCH",
     body: JSON.stringify({ status: "INACTIVE" }),
   }));
+});
+
+test("submits role creates, edits, and deletions without publishing", async () => {
+  const content = {
+    name: { en: "Ranger" }, description: null, hierarchyIndex: 2,
+    permissions: { trails: { read: "any" }, admin: { "members.read": true } },
+  };
+  const target = { id: "role", revisionId: "published" };
+  fetchApi.mockImplementation(() => Response.json({ approvalStatus: "DRAFT" }, { status: 201 }));
+
+  await expect(proposeOrganizationRole("park", null, content)).resolves.toEqual({ status: "submitted" });
+  await expect(proposeOrganizationRole("park", target, content)).resolves.toEqual({ status: "submitted" });
+  await expect(proposeOrganizationRole("park", target, null)).resolves.toEqual({ status: "submitted" });
+  expect(fetchApi.mock.calls.map(([url, options]) => [url, options.method, JSON.parse(options.body)])).toEqual([
+    [`${api}/organizations/park/roles`, "POST", { content }],
+    [`${api}/organizations/park/roles/role`, "PATCH", { expectedBaseRevisionId: "published", content }],
+    [`${api}/organizations/park/roles/role`, "DELETE", { expectedBaseRevisionId: "published" }],
+  ]);
+});
+
+test("publishes a role edit atomically against the version being edited", async () => {
+  const content = { name: { en: "Ranger" }, description: null, hierarchyIndex: 2, permissions: {} };
+  const target = { id: "role", revisionId: "published" };
+  fetchApi.mockResolvedValueOnce(Response.json({
+    items: [{ kind: "role", approvalStatus: "APPROVED", publishedId: "new-revision" }],
+  }, { status: 201 }));
+  await expect(proposeOrganizationRole("park", target, content, true)).resolves.toEqual({ status: "published" });
+  expect(fetchApi).toHaveBeenCalledExactlyOnceWith(`${api}/organizations/park/batch`, expect.objectContaining({
+    method: "POST",
+    body: JSON.stringify({
+      publish: true,
+      operations: [{ kind: "role", operation: "UPDATE", entityId: "role", expectedBaseRevisionId: "published", content }],
+    }),
+  }));
+});
+
+test("does not fall back to a draft if atomic publication is rejected", async () => {
+  fetchApi.mockResolvedValueOnce(Response.json({ code: "FORBIDDEN" }, { status: 403 }));
+  await expect(proposeOrganizationRole("park", null, {
+    name: { en: "Ranger" }, description: null, hierarchyIndex: 2, permissions: {},
+  }, true)).resolves.toEqual({ status: "forbidden" });
+  expect(fetchApi).toHaveBeenCalledTimes(1);
 });

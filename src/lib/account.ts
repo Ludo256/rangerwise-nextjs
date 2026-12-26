@@ -11,7 +11,10 @@ export type AccountProfile = {
     languages: string[];
     membershipId: string;
     hierarchyIndex: number;
-    permissions: { admin?: Record<string, boolean> };
+    permissions: {
+      admin?: Record<string, boolean>;
+      roles?: { create?: string; update?: string; delete?: string; approve?: string };
+    };
   }[];
 };
 

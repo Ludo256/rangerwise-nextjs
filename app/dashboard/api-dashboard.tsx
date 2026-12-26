@@ -4,6 +4,7 @@ import { UserPreferencesMenu } from "@/app/components/auth/user-preferences-menu
 import { NavRailList } from "@/app/components/dashboard/nav-rail-list";
 import { OrganizationSwitcher } from "@/app/components/organizations/organization-switcher";
 import { OrganizationMembers } from "@/app/components/organizations/organization-members";
+import { OrganizationRoles } from "@/app/components/organizations/organization-roles";
 import { Brand } from "@/app/components/shared/brand";
 import { TrailManager } from "@/app/components/trails/trail-manager";
 import { getCurrentProfile } from "@/src/lib/account";
@@ -67,6 +68,7 @@ export async function ApiDashboard({ searchParams }: { searchParams: PageProps<"
   if (!selectedModule) notFound();
   const text = translations.en;
   const section = typeof params.section === "string" ? params.section : "trails";
+  const organizationSection = section === "roles" ? "roles" : "members";
   const managedSection = isTrailSection(section) ? section : null;
   const cursor = typeof params.cursor === "string" && params.cursor ? params.cursor : null;
   if (selectedModule.id === "trails" && !managedSection && !["conditions-reports", "report-options", "usage-options"].includes(section)) notFound();
@@ -108,6 +110,7 @@ export async function ApiDashboard({ searchParams }: { searchParams: PageProps<"
   const switchHref = (id: string) => {
     const query = new URLSearchParams({ module: selectedModule.id, organization: id, switchOrganization: "1" });
     if (selectedModule.id === "trails") query.set("section", section);
+    if (selectedModule.id === "organization") query.set("section", organizationSection);
     return `/dashboard?${query}`;
   };
   const trailSections = [
@@ -179,7 +182,18 @@ export async function ApiDashboard({ searchParams }: { searchParams: PageProps<"
                 )}
               </>
             ) : selectedModule.id === "organization" && membership ? (
-              <OrganizationMembers key={membership.organizationId} organization={membership} />
+              <>
+                <nav aria-label={text.organizationSections} className="mt-5 flex flex-wrap gap-2 border-b border-stone-200 pb-3">
+                  {([["members", text.memberHeading], ["roles", text.rolesHeading]] as const).map(([id, label]) => (
+                    <Link key={id} href={`/dashboard?${new URLSearchParams({ module: "organization", organization: selected.id, section: id })}`}
+                      aria-current={organizationSection === id ? "page" : undefined}
+                      className={`trail-section-tab relative rounded-t-lg px-3 py-2 text-sm font-medium hover:bg-stone-100 ${organizationSection === id ? "text-emerald-900" : "text-stone-600"}`}>{label}</Link>
+                  ))}
+                </nav>
+                {organizationSection === "roles"
+                  ? <OrganizationRoles key={membership.organizationId} organization={membership} />
+                  : <OrganizationMembers key={membership.organizationId} organization={membership} />}
+              </>
             ) : (
               <div className="mt-5 max-w-2xl border-t border-stone-200 pt-4">
                 <p className="text-stone-600">{text[selectedModule.description]}</p>
