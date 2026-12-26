@@ -1,16 +1,19 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { authenticate, getCurrentUser, signOut } from "@/app/actions/auth";
 import { createOrganization } from "@/app/actions/organization-api";
-import { addOrganizationMember, removeOrganizationMember } from "@/app/actions/organization-members";
+import { decideInvitation } from "@/app/actions/invitations";
+import { inviteOrganizationMember, removeOrganizationMember } from "@/app/actions/organization-members";
 import { proposeOrganizationRole } from "@/app/actions/organization-roles";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   set: vi.fn(),
   delete: vi.fn(),
+  redirect: vi.fn((url: string) => { throw new Error(`redirect:${url}`); }),
 }));
 
 vi.mock("next/headers", () => ({ cookies: async () => mocks }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
 const fetchApi = vi.fn();
 const api = "http://localhost:3010/v1";
@@ -116,16 +119,46 @@ test("creates an organization using just the name in the selected languages", as
   }));
 });
 
-test("adds an existing account by email with the selected role", async () => {
+const invitationId = "8a11ecc3-031e-4d10-b67b-18fbbc11d052";
+const organizationId = "629e4021-25fa-41d5-9ef8-d489dcc8a46d";
+
+test("creates a pending invitation by email with the selected role", async () => {
   const form = new FormData();
   form.set("email", " ranger@example.test ");
   form.set("roleId", "ranger-role");
-  fetchApi.mockResolvedValue(Response.json({ status: "ACTIVE" }, { status: 201 }));
-  await expect(addOrganizationMember("park", form)).resolves.toBe("added");
+  fetchApi.mockResolvedValue(Response.json({ id: invitationId, status: "PENDING" }, { status: 201 }));
+  await expect(inviteOrganizationMember("park", form)).resolves.toEqual({ invitationId });
   expect(fetchApi).toHaveBeenCalledWith(`${api}/organizations/park/members`, expect.objectContaining({
     method: "POST",
     body: JSON.stringify({ email: "ranger@example.test", roleId: "ranger-role" }),
   }));
+});
+
+test.each(["ACCEPTED", "REJECTED"] as const)("records an explicit %s decision and only redirects after acceptance", async (decision) => {
+  const form = new FormData();
+  form.set("decision", decision);
+  fetchApi.mockResolvedValue(Response.json({ id: invitationId, organizationId, status: decision }));
+
+  const result = decideInvitation(invitationId, "idle", form);
+  if (decision === "ACCEPTED") {
+    await expect(result).rejects.toThrow(`redirect:/dashboard?module=organization&organization=${organizationId}`);
+  } else {
+    await expect(result).resolves.toBe("declined");
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  }
+  expect(fetchApi).toHaveBeenCalledExactlyOnceWith(`${api}/me/invitations/${invitationId}/decision`, expect.objectContaining({
+    method: "POST",
+    body: JSON.stringify({ decision }),
+  }));
+});
+
+test("does not navigate to the organization when an invitation decision is rejected by the API", async () => {
+  const form = new FormData();
+  form.set("decision", "ACCEPTED");
+  fetchApi.mockResolvedValue(Response.json({ code: "NOT_FOUND" }, { status: 404 }));
+
+  await expect(decideInvitation(invitationId, "idle", form)).resolves.toBe("invalid");
+  expect(mocks.redirect).not.toHaveBeenCalled();
 });
 
 test("removes organization access by deactivating the membership, not the account", async () => {

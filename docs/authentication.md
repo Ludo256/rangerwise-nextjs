@@ -18,6 +18,11 @@ Set `RANGERWISE_API_URL` to the backend origin. The local default is
 `http://localhost:3010`. Keep secrets and access tokens out of client-side
 storage and never log credentials or tokens.
 
-The API currently has no endpoints for invitations, updating user profile
-names, or display-language preferences. Those frontend controls remain visible
-but disabled until the API supports them.
+The `/invite` page lists pending invitations from `GET /v1/me/invitations`.
+A shared `/invite?id=…` link opens an invitation without accepting it and is
+preserved through sign-in or registration. The API matches the invitation to
+the signed-in user's verified email address. Accepting or declining calls
+`POST /v1/me/invitations/{id}/decision`; only acceptance grants membership.
+
+The API currently has no endpoints for updating user profile names or
+display-language preferences. Those frontend controls remain disabled.

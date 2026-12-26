@@ -108,7 +108,7 @@ describe("API dashboard", () => {
     expect(roster.getByText("Morgan")).toBeInTheDocument();
     expect(roster.getByText("Ranger")).toBeInTheDocument();
     expect(roster.queryByText("Former member")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /add member|remove member/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /invite a member|remove member/i })).not.toBeInTheDocument();
   });
 
   test("shows the four trail management sections", async () => {

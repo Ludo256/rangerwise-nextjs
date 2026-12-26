@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createOrganization } from "@/app/actions/organization-api";
 import { useLocale } from "@/app/components/shared/locale-provider";
 import { translations, type Locale } from "@/src/lib/translations";
+import { invitationHref } from "@/src/lib/invitations";
 
 const initialState = { status: "idle" as const };
 
@@ -59,10 +61,9 @@ export function ApiOnboarding() {
           </form>
           <section aria-labelledby="join-organization-heading" className="rounded-xl border border-stone-200 bg-white p-6">
             <h2 id="join-organization-heading" className="text-xl font-semibold">{text.joinOrganization}</h2>
-            <label className="mt-4 block text-sm font-semibold">{text.invitationLink}
-              <input disabled className="mt-2 block w-full rounded-lg border border-stone-300 bg-stone-100 px-4 py-3 text-stone-500" />
-            </label>
-            <p className="mt-3 text-sm text-stone-500">{text.comingSoon}</p>
+            <Link href={invitationHref()} className="mt-4 inline-block text-sm font-semibold text-emerald-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+              {text.pendingInvitations}
+            </Link>
           </section>
         </div>
       </div>

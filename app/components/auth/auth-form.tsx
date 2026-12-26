@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, type FormEvent } from "react";
 import { authenticate, type AuthActionState } from "@/app/actions/auth";
+import { invitationAuthHref, invitationHref } from "@/src/lib/invitations";
 import { translations } from "@/src/lib/translations";
 import { useLocale } from "@/app/components/shared/locale-provider";
 
@@ -42,7 +43,7 @@ function PasswordVisibilityToggle({
   );
 }
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export function AuthForm({ mode, invitation }: { mode: "login" | "signup"; invitation?: string }) {
   const router = useRouter();
   const text = translations[useLocale()];
   const isSignup = mode === "signup";
@@ -53,9 +54,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   useEffect(() => {
     if (state.status !== "success") return;
-    router.replace(isSignup || sessionStorage.getItem("trails-invitation") ? "/onboarding" : "/dashboard");
+    router.replace(invitation ? invitationHref(invitation === "pending" ? undefined : invitation) : isSignup ? "/onboarding" : "/dashboard");
     router.refresh();
-  }, [isSignup, router, state.status]);
+  }, [invitation, isSignup, router, state.status]);
 
   function clearError() {
     setValidationError("");
@@ -201,7 +202,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       <p className="text-center text-sm text-stone-600">
         {isSignup ? text.alreadyHaveAccount : text.newToTrails}
         <Link
-          href={isSignup ? "/login" : "/signup"}
+          href={invitation ? invitationAuthHref(isSignup ? "login" : "signup", invitation) : isSignup ? "/login" : "/signup"}
           className="font-semibold text-emerald-800 underline underline-offset-4 hover:text-emerald-950"
         >
           {isSignup ? text.signIn : text.createAccount}

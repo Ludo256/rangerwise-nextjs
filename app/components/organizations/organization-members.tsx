@@ -21,7 +21,7 @@ export async function OrganizationMembers({ organization }: { organization: Acco
       rolesUnavailable={roles.status === "rejected"}
       currentMembershipId={membershipId}
       hierarchyIndex={hierarchyIndex}
-      canAdd={permissions?.admin?.["members.create"] === true}
+      canInvite={permissions?.admin?.["members.create"] === true}
       canRemove={permissions?.admin?.["members.delete"] === true}
     />
   );

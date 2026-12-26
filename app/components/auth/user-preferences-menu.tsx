@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useLocale } from "@/app/components/shared/locale-provider";
 import { translations } from "@/src/lib/translations";
 import { SignOutButton } from "./sign-out-button";
 import { Select } from "@/app/components/shared/select";
+import { invitationHref } from "@/src/lib/invitations";
 
 export function UserPreferencesMenu({ userName }: { userName?: string }) {
   const locale = useLocale();
@@ -35,7 +37,10 @@ export function UserPreferencesMenu({ userName }: { userName?: string }) {
           options={[{ value: "en", label: text.english }, { value: "fr", label: text.french }]}
         />
         <p className="mt-2 text-sm text-stone-500">{text.comingSoon}</p>
-        <div className="mt-4 border-t border-stone-200 pt-4">
+        <div className="mt-4 space-y-3 border-t border-stone-200 pt-4">
+          {userName && <Link href={invitationHref()} className="block text-sm font-semibold text-emerald-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+            {text.pendingInvitations}
+          </Link>}
           <SignOutButton returnHome />
         </div>
       </div>

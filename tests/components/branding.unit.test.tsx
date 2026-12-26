@@ -51,7 +51,7 @@ describe("RangerWise branding", () => {
   test.each([
     ["en", "login"], ["en", "signup"], ["fr", "login"], ["fr", "signup"],
   ] as const)("shows the larger brand and operations card in %s on %s", (locale, mode) => {
-    render(<LocaleProvider locale={locale}><AuthPage mode={mode} /></LocaleProvider>);
+    render(<LocaleProvider locale={locale}><AuthPage mode={mode} searchParams={Promise.resolve({})} /></LocaleProvider>);
     expect(screen.getByRole("link", { name: "RangerWise" })).toHaveAttribute("href", "/");
     const text = translations[locale];
     expect(screen.getByRole("link", { name: "RangerWise" }).querySelector("img")).toHaveClass("h-14", "w-14");

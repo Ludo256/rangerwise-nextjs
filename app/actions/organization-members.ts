@@ -1,11 +1,13 @@
 "use server";
 
 import { backendApi, BackendApiError } from "@/src/lib/backend-api";
+import { isInvitationId, type Invitation } from "@/src/lib/invitations";
 import { membersPath } from "@/src/lib/organization-members";
 
-export type MemberResult = "added" | "removed" | "invalid" | "expired" | "forbidden" | "notFound" | "failed";
+type MemberFailure = "invalid" | "expired" | "forbidden" | "notFound" | "failed";
+export type MemberResult = { invitationId: string } | "removed" | MemberFailure;
 
-function failure(error: unknown): MemberResult {
+function failure(error: unknown): MemberFailure {
   if (error instanceof BackendApiError) {
     if (error.status === 401) return "expired";
     if (error.status === 403) return "forbidden";
@@ -15,7 +17,7 @@ function failure(error: unknown): MemberResult {
   return "failed";
 }
 
-export async function addOrganizationMember(organizationId: string, form: FormData): Promise<MemberResult> {
+export async function inviteOrganizationMember(organizationId: string, form: FormData): Promise<MemberResult> {
   const email = form.get("email");
   const roleId = form.get("roleId");
   if (typeof organizationId !== "string" || !organizationId ||
@@ -23,13 +25,21 @@ export async function addOrganizationMember(organizationId: string, form: FormDa
       typeof roleId !== "string" || !roleId) return "invalid";
 
   try {
-    const member = await backendApi<{ status: string }>(membersPath(organizationId), {
+    const invitation = await backendApi<Invitation>(membersPath(organizationId), {
       method: "POST",
       body: JSON.stringify({ email: email.trim(), roleId }),
     });
-    return member?.status === "ACTIVE" ? "added" : "failed";
+    if (invitation?.status === "PENDING" && isInvitationId(invitation.id)) {
+      return { invitationId: invitation.id };
+    }
+    console.error("Unexpected response when creating an organization invitation");
+    return "failed";
   } catch (error) {
-    return failure(error);
+    const result = failure(error);
+    if (result === "failed") {
+      console.error("Could not create an organization invitation", error instanceof BackendApiError ? error.status : undefined);
+    }
+    return result;
   }
 }
 

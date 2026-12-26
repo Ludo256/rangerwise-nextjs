@@ -1,13 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense, use } from "react";
 import { AuthForm } from "./auth-form";
 import { useLocale } from "@/app/components/shared/locale-provider";
 import { translations } from "@/src/lib/translations";
 import { Brand } from "@/app/components/shared/brand";
 import { ParkLandscape } from "@/app/components/shared/illustrations/park-landscape";
+import { isInvitationId } from "@/src/lib/invitations";
 
-export function AuthPage({ mode }: { mode: "login" | "signup" }) {
+type AuthPageProps = {
+  mode: "login" | "signup";
+  searchParams: PageProps<"/login">["searchParams"];
+};
+
+function AuthPageForm({ mode, searchParams }: AuthPageProps) {
+  const { invitation } = use(searchParams);
+  return <AuthForm mode={mode} invitation={invitation === "pending" || isInvitationId(invitation) ? invitation : undefined} />;
+}
+
+export function AuthPage({ mode, searchParams }: AuthPageProps) {
   const text = translations[useLocale()];
   const isSignup = mode === "signup";
 
@@ -28,7 +40,9 @@ export function AuthPage({ mode }: { mode: "login" | "signup" }) {
             <p className="mt-2 text-sm leading-6 text-stone-600">
               {isSignup ? text.signupDescription : text.loginDescription}
             </p>
-            <AuthForm mode={mode} />
+            <Suspense fallback={null}>
+              <AuthPageForm mode={mode} searchParams={searchParams} />
+            </Suspense>
           </div>
         </div>
         <ParkLandscape variant="operations" />
