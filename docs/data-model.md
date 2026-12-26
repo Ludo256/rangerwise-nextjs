@@ -26,7 +26,7 @@ Organizations support English and French. Required translations must be
 nonblank when saved. Adding a required language can temporarily leave existing
 content untranslated, and that content must remain identifiable.
 
-New organizations receive editable bilingual starter data:
+The domain's bilingual starter-data sets include:
 
 - Trail statuses: Open, Closed, and Warning.
 - Trail condition tags: Dry, Wet, Muddy, Icy, Snow covered, Flooded, Fallen
@@ -34,8 +34,8 @@ New organizations receive editable bilingual starter data:
 - Trail usages with SVG icons: Hiking, Trail running, Cycling, Horseback
   riding, Snowshoeing, and Cross-country skiing.
 
-These are options, not conditions applied to trails. They are created only
-when an organization is created; existing organizations are not changed.
+These are options, not conditions applied to trails. Self-service onboarding
+through the current API creates a blank organization without catalog entries.
 
 ## Trail module
 
@@ -126,10 +126,10 @@ credential. An asset appears at most once in a display.
 
 ## Frontend integration status
 
-This document records domain concepts only. The frontend currently reads
-organizations and trail catalog entries from the API. Other modules remain
-placeholders where the API contract or frontend integration is incomplete.
-Consult Swagger and the separate backend repository for implementation status.
+This document records domain concepts only. The frontend reads organizations
+and the published trail catalog from the API and can submit unpublished
+proposals. Review and publication are not implemented in the frontend.
+See [frontend architecture](./architecture.md) and Swagger for integration status.
 
 ## Open design questions
 

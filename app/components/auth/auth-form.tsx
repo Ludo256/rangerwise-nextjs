@@ -79,7 +79,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <form
-      method="POST"
       action={action}
       onSubmit={handleSubmit}
       aria-busy={pending}
@@ -93,13 +92,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </label>
           <input
             id="name"
+            name="name"
             type="text"
             autoComplete="name"
-            disabled
+            required
+            maxLength={100}
             onChange={clearError}
             className={inputClassName}
           />
-          <p className="mt-2 text-sm text-stone-500">{text.profileNameUnavailable}</p>
         </div>
       )}
       <div>

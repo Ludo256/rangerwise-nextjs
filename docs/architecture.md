@@ -10,17 +10,18 @@ Browser → Next.js UI and server actions → RangerWise API → backend storage
 
 ## API integration
 
-- `src/lib/backend-api.ts` is the server-only HTTP transport. It reads
-  `RANGERWISE_API_URL`, attaches the bearer token from the HttpOnly cookie, and
-  disables caching for user-specific requests.
+- `src/lib/backend-api.ts` is the server-only HTTP transport. It reads the
+  `RANGERWISE_API_URL` origin, appends `/v1`, attaches the bearer token from
+  the HttpOnly cookie, and disables caching for user-specific requests.
 - Server actions under `app/actions/` are thin API adapters for user-triggered
   operations. They must not reproduce backend domain rules or authorization.
 - Pages and components own presentation, navigation, local form state, and
   user feedback. Backend responses remain authoritative for validation and
   access control.
-- The API contract is published at `http://localhost:3010/docs#/`. Response
-  schemas are incomplete in the current Swagger document; avoid depending on
-  undocumented response properties without confirming them with the backend.
+- The API contract is published at `http://localhost:3010/docs#/`. The
+  dashboard reads memberships, organization names, and content languages
+  from `GET /v1/me`. Onboarding creates a blank organization using a
+  localized `name`; the API derives the languages from its keys.
 
 ## UI modules
 
@@ -28,10 +29,22 @@ Components are grouped by feature under `app/components/`. Shared controls,
 branding, translations, and providers live under `app/components/shared/`.
 Static brand assets are in `public/`.
 
-The dashboard currently reads organizations and trails from the API. Other
-modules remain visible as placeholders where the API contract or frontend
-integration is not yet available. Do not remove those navigation entries just
-because a screen is not connected yet.
+The trail workspace lists published trails, activities, statuses, and
+condition tags. It sends `nextCursor` back as `after` for pagination and
+counts across published pages because the API does not return a total.
+Create, rename, and delete use the resource's `POST`, `PATCH`, and `DELETE`
+endpoints. These submit unpublished proposals for all four resource types;
+they never modify the published list directly. Renames update the name only
+and preserve other published fields. Edit and delete requests identify the
+published version shown in the UI so the API can reject stale proposals.
+No review, approval, draft management, or change sets are implemented.
+Other modules remain visible as placeholders where integration is unavailable.
+
+The Organization module lists active memberships and their published roles.
+Administrators with the relevant grants can add an existing user by email
+and assign a published role, or remove access by setting the membership to
+`INACTIVE`. Removal does not delete the user's account. Role creation,
+ownership changes, and invitations are not part of this page.
 
 ## Testing
 

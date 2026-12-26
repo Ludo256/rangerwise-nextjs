@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getCurrentUser } from "@/app/actions/auth";
 import { UserPreferencesMenu } from "@/app/components/auth/user-preferences-menu";
 import { NavRailList } from "@/app/components/dashboard/nav-rail-list";
 import { OrganizationSwitcher } from "@/app/components/organizations/organization-switcher";
+import { OrganizationMembers } from "@/app/components/organizations/organization-members";
 import { Brand } from "@/app/components/shared/brand";
+import { TrailManager } from "@/app/components/trails/trail-manager";
+import { getCurrentProfile } from "@/src/lib/account";
 import { backendApi } from "@/src/lib/backend-api";
 import { translations } from "@/src/lib/translations";
+import { catalogPath, isTrailSection, type ManagedItem, type TrailSection } from "@/src/lib/trail-management";
 
 type ModuleIconName = "trails" | "access-points" | "roads" | "timeline" | "displays" | "organization";
 type Module = {
@@ -15,8 +18,7 @@ type Module = {
   description: keyof typeof translations.en;
   icon: ModuleIconName;
 };
-type ApiRecord = Record<string, unknown>;
-type Organization = { id: string; name: string };
+type CatalogPage = { items: ManagedItem[]; nextCursor: string | null };
 
 const modules: Module[] = [
   { id: "trails", name: "trails", description: "trailsDescription", icon: "trails" },
@@ -27,28 +29,31 @@ const modules: Module[] = [
   { id: "organization", name: "organization", description: "organizationDescription", icon: "organization" },
 ];
 
-function asRecord(value: unknown): ApiRecord | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? value as ApiRecord
-    : null;
-}
-
-function rows(value: unknown, collection: string): ApiRecord[] {
-  if (Array.isArray(value)) return value.map(asRecord).filter((item): item is ApiRecord => item !== null);
-  const record = asRecord(value);
-  if (!record) return [];
-  for (const key of [collection, "items", "results", "data"]) {
-    if (Array.isArray(record[key])) return rows(record[key], collection);
+async function loadCatalogPage(organizationId: string, section: TrailSection, after: string | null) {
+  const query = new URLSearchParams({ limit: "100" });
+  if (after) query.set("after", after);
+  const page = await backendApi<CatalogPage>(`${catalogPath(organizationId, section)}?${query}`);
+  if (!Array.isArray(page?.items) ||
+      !page.items.every((item) => typeof item?.id === "string" && typeof item.revisionId === "string" &&
+        item.name && typeof item.name === "object" && !Array.isArray(item.name) &&
+        Object.values(item.name).every((name) => typeof name === "string")) ||
+      (page.nextCursor !== null && (typeof page.nextCursor !== "string" || !page.nextCursor))) {
+    throw new Error("Invalid published catalog response");
   }
-  return [];
+  return { items: page.items.map(({ id, revisionId, name }) => ({ id, revisionId, name })), nextCursor: page.nextCursor };
 }
 
-function localized(value: unknown) {
-  if (typeof value === "string") return value;
-  const record = asRecord(value);
-  if (!record) return "";
-  const candidate = record.en ?? record.fr ?? Object.values(record)[0];
-  return typeof candidate === "string" ? candidate : "";
+async function countCatalog(organizationId: string, section: TrailSection, firstPage: CatalogPage) {
+  let page = firstPage;
+  let count = page.items.length;
+  const seen = new Set<string>();
+  while (page.nextCursor) {
+    if (seen.has(page.nextCursor)) throw new Error("Repeated catalog cursor");
+    seen.add(page.nextCursor);
+    page = await loadCatalogPage(organizationId, section, page.nextCursor);
+    count += page.items.length;
+  }
+  return count;
 }
 
 function ModuleIcon({ icon }: { icon: ModuleIconName }) {
@@ -57,34 +62,45 @@ function ModuleIcon({ icon }: { icon: ModuleIconName }) {
 }
 
 export async function ApiDashboard({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
-  const user = await getCurrentUser().catch(() => null);
-  if (!user) redirect("/login");
-
   const params = await searchParams;
   const selectedModule = modules.find((item) => item.id === (params.module ?? "trails"));
   if (!selectedModule) notFound();
   const text = translations.en;
   const section = typeof params.section === "string" ? params.section : "trails";
-  if (selectedModule.id === "trails" && !["trails", "conditions-reports", "report-options", "usage-options"].includes(section)) notFound();
+  const managedSection = isTrailSection(section) ? section : null;
+  const cursor = typeof params.cursor === "string" && params.cursor ? params.cursor : null;
+  if (selectedModule.id === "trails" && !managedSection && !["conditions-reports", "report-options", "usage-options"].includes(section)) notFound();
 
-  let organizations: Organization[] = [];
-  let organizationsFailed = false;
+  let profile: Awaited<ReturnType<typeof getCurrentProfile>> | undefined;
   try {
-    organizations = rows(await backendApi<unknown>("/organizations"), "organizations")
-      .map((item) => ({ id: String(item.id ?? item.organizationId ?? ""), name: localized(item.name) }))
-      .filter((item) => item.id && item.name);
+    profile = await getCurrentProfile();
   } catch {
-    organizationsFailed = true;
+    profile = undefined;
   }
+  if (profile === null) redirect("/login");
 
+  const organizations = profile?.organizations.map(({ organizationId, name, languages, slug }) => ({
+    id: organizationId,
+    name: name.en ?? name[languages[0]] ?? Object.values(name)[0] ?? slug,
+    languages,
+  })) ?? [];
   const selected = organizations.find((item) => item.id === params.organization) ?? organizations[0];
-  let trails: ApiRecord[] = [];
-  let trailsFailed = false;
-  if (selected && selectedModule.id === "trails" && section === "trails") {
+  const membership = profile?.organizations.find(({ organizationId }) => organizationId === selected?.id);
+  let catalog: CatalogPage | undefined;
+  let totalCount: number | null = null;
+  if (selected && selectedModule.id === "trails" && managedSection) {
     try {
-      trails = rows(await backendApi<unknown>(`/organizations/${encodeURIComponent(selected.id)}/trails?limit=100`), "trails");
+      catalog = await loadCatalogPage(selected.id, managedSection, cursor);
     } catch {
-      trailsFailed = true;
+      catalog = undefined;
+    }
+    if (catalog) {
+      try {
+        const firstPage = cursor ? await loadCatalogPage(selected.id, managedSection, null) : catalog;
+        totalCount = await countCatalog(selected.id, managedSection, firstPage);
+      } catch {
+        totalCount = null;
+      }
     }
   }
 
@@ -96,10 +112,13 @@ export async function ApiDashboard({ searchParams }: { searchParams: PageProps<"
   };
   const trailSections = [
     ["trails", text.trails],
-    ["usage-options", text.trailUsageTab],
+    ["activities", text.manageActivities],
+    ["statuses", text.manageStatuses],
+    ["tags", text.manageTags],
     ["conditions-reports", text.trailConditionUpdatesTab],
-    ["report-options", text.trailOptionsTab],
   ] as const;
+  const catalogHref = (organization: string, after?: string) =>
+    `/dashboard?${new URLSearchParams({ module: "trails", organization, section, ...(after ? { cursor: after } : {}) })}`;
 
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-stone-50 text-stone-900">
@@ -107,7 +126,7 @@ export async function ApiDashboard({ searchParams }: { searchParams: PageProps<"
         <Brand />
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           {selected && <OrganizationSwitcher organizations={organizations} selected={selected} label={text.park} switchLabel={text.switchPark} hrefForOrganization={switchHref} />}
-          <UserPreferencesMenu userName={user.name || user.email} />
+          {profile && <UserPreferencesMenu userName={profile.displayName} />}
         </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
@@ -127,7 +146,7 @@ export async function ApiDashboard({ searchParams }: { searchParams: PageProps<"
         <main tabIndex={0} className="mx-auto min-h-0 w-full max-w-6xl min-w-0 flex-1 overflow-y-auto px-5 py-8 sm:px-10 sm:py-12">
           <section aria-labelledby="module-heading">
             <h1 id="module-heading" className="text-2xl font-semibold tracking-tight">{text[selectedModule.name]}</h1>
-            {organizationsFailed ? (
+            {!profile ? (
               <p role="alert" className="mt-4 text-sm text-red-800">{text.connectionError}</p>
             ) : !selected ? (
               <div className="mt-4 max-w-xl">
@@ -142,27 +161,25 @@ export async function ApiDashboard({ searchParams }: { searchParams: PageProps<"
                       className={`trail-section-tab relative rounded-t-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-stone-100 ${section === id ? "text-emerald-900" : "text-stone-600"}`}>{label}</Link>
                   ))}
                 </nav>
-                {section === "trails" ? trailsFailed ? (
+                {managedSection ? !catalog ? (
                   <p role="alert" className="mt-4 text-sm text-red-800">{text.connectionError}</p>
-                ) : trails.length ? (
-                  <ul className="mt-5 divide-y divide-stone-200 border-y border-stone-200">
-                    {trails.map((trail, index) => {
-                      const profile = asRecord(trail.profile);
-                      const name = localized(trail.name ?? profile?.name) || text.trails;
-                      const id = String(trail.id ?? trail.trailId ?? index);
-                      return <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-4"><span className="font-medium">{name}</span><span className="text-sm text-stone-500">{String(profile?.difficulty ?? trail.difficulty ?? "")}</span></li>;
-                    })}
-                  </ul>
-                ) : <p className="mt-5 text-stone-600">{text.trailEmpty}</p> : (
+                ) : (
+                  <TrailManager
+                    key={`${selected.id}-${section}-${cursor ?? ""}`}
+                    organizationId={selected.id}
+                    section={managedSection}
+                    items={catalog.items}
+                    requiredLocales={selected.languages}
+                    totalCount={totalCount}
+                    nextHref={catalog.nextCursor ? catalogHref(selected.id, catalog.nextCursor) : null}
+                    firstHref={cursor ? catalogHref(selected.id) : null}
+                  />
+                ) : (
                   <p className="mt-5 max-w-2xl text-stone-600">{text.comingSoon}</p>
                 )}
               </>
-            ) : selectedModule.id === "organization" ? (
-              <div className="mt-5 max-w-2xl border-t border-stone-200 pt-4">
-                <h2 className="font-semibold">{selected.name}</h2>
-                <p className="mt-2 text-sm text-stone-600">{text.organizationDescription}</p>
-                <p className="mt-4 text-sm text-stone-500">{text.comingSoon}</p>
-              </div>
+            ) : selectedModule.id === "organization" && membership ? (
+              <OrganizationMembers key={membership.organizationId} organization={membership} />
             ) : (
               <div className="mt-5 max-w-2xl border-t border-stone-200 pt-4">
                 <p className="text-stone-600">{text[selectedModule.description]}</p>

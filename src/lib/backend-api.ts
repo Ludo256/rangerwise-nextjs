@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 
 const tokenCookieName = "rangerwise-access-token";
+const refreshCookieName = "rangerwise-refresh-token";
 
 export class BackendApiError extends Error {
   constructor(
@@ -31,31 +32,37 @@ export async function backendApi<T>(
   }
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+  const response = await fetch(`${getApiBaseUrl()}/v1${path}`, {
     ...options,
     headers,
     cache: "no-store",
   });
-  const payload = response.status === 204 ? undefined : await response.json().catch(() => undefined);
-
   if (!response.ok) {
+    const payload = await response.json().catch(() => undefined);
     throw new BackendApiError("Backend API request failed", response.status, payload);
   }
 
-  return payload as T;
+  return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
-export async function setAccessToken(token: string) {
+export async function setSessionTokens(accessToken: string, refreshToken: string, expiresIn: number) {
   const cookieStore = await cookies();
-  cookieStore.set(tokenCookieName, token, {
+  const options = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "lax" as const,
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
-  });
+  };
+  cookieStore.set(tokenCookieName, accessToken, { ...options, maxAge: expiresIn });
+  cookieStore.set(refreshCookieName, refreshToken, { ...options, maxAge: 60 * 60 * 24 * 7 });
 }
 
-export async function clearAccessToken() {
-  (await cookies()).delete(tokenCookieName);
+export async function getRefreshToken() {
+  return (await cookies()).get(refreshCookieName)?.value;
+}
+
+export async function clearSessionTokens() {
+  const cookieStore = await cookies();
+  cookieStore.delete(tokenCookieName);
+  cookieStore.delete(refreshCookieName);
 }

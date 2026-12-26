@@ -36,9 +36,14 @@ describe("authentication password visibility", () => {
   test("toggles signup and confirmation passwords independently", () => {
     renderAuthForm("en", "signup");
     const text = translations.en;
+    const name = screen.getByLabelText(text.name);
     const password = screen.getByLabelText(text.password);
     const confirmation = screen.getByLabelText(text.confirmPassword);
 
+    expect(name).toBeEnabled();
+    expect(name).toBeRequired();
+    expect(name).toHaveAttribute("name", "name");
+    expect(name).toHaveAttribute("maxLength", "100");
     expect(confirmation).toHaveAttribute("minLength", "12");
     expect(confirmation).toHaveAttribute("maxLength", "128");
 

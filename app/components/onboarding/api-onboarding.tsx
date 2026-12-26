@@ -17,8 +17,7 @@ export function ApiOnboarding() {
 
   useEffect(() => {
     if (state.status === "success") {
-      const query = new URLSearchParams({ module: "organization" });
-      if (state.organizationId) query.set("organization", state.organizationId);
+      const query = new URLSearchParams({ module: "organization", organization: state.organizationId });
       router.replace(`/dashboard?${query}`);
       router.refresh();
     }

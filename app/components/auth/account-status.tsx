@@ -39,7 +39,7 @@ export function AccountStatus() {
         </div>
       ) : session ? (
         <div>
-          <p className="text-stone-700">{text.signedInAs} <span className="font-semibold">{session.name || session.email}</span>.</p>
+          <p className="text-stone-700">{text.signedInAs} <span className="font-semibold">{session.displayName}</span>.</p>
           <Link href="/dashboard" className="mt-4 inline-flex rounded-lg bg-emerald-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">{text.openDashboard}</Link>
         </div>
       ) : (
