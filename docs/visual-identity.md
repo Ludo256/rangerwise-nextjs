@@ -33,7 +33,7 @@ information. The full lockup pairs the badge with the wordmark **RangerWise**,
 with the capital `R` and `W` preserved in both English and French.
 
 - Use the shared [`Brand` component](../app/components/shared/brand.tsx) for the
-  full lockup. Its reusable shield asset is [`public/brand-mark.svg`](../public/brand-mark.svg)
+  full lockup. Its reusable shield asset is [`public/illustrations/brand-mark.svg`](../public/illustrations/brand-mark.svg)
   and is decorative because the adjacent wordmark supplies the name. A link
   using it must retain the accessible name “RangerWise”.
 - The standalone app icon is [`app/icon.svg`](../app/icon.svg). Its shield

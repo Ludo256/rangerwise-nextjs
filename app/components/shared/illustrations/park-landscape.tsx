@@ -11,7 +11,7 @@ export function ParkLandscape({ variant = "landscape" }: { variant?: "landscape"
     <section aria-labelledby="park-landscape-heading" className="overflow-hidden rounded-[2rem] border border-emerald-200 bg-white p-3 shadow-xl shadow-emerald-950/5 sm:p-4">
       <div className="overflow-hidden rounded-[1.4rem] bg-emerald-100">
         <Image
-          src={variant === "operations" ? "/illustrations/park-operations.svg" : "/illustrations/park-landscape.svg"}
+          src="/illustrations/park-landscape.svg"
           alt=""
           aria-hidden="true"
           data-testid={variant === "operations" ? "park-operations-illustration" : "park-landscape-illustration"}

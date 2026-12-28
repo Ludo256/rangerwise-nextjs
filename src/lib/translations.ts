@@ -6,6 +6,12 @@ export function isLocale(value: string): value is Locale {
 }
 
 const en = {
+  actionCreate: "Create",
+  actionSaveChanges: "Save changes",
+  actionDelete: "Delete",
+  actionSendForReview: "Send for review",
+  actionRequestDeletion: "Request deletion",
+  actionMoreOptions: "More options",
   brand: "RangerWise",
   preferences: "User preferences",
   displayLanguage: "Display language",
@@ -211,12 +217,7 @@ const en = {
   roleRank: "Hierarchy position",
   roleRankHint: "Lower numbers have higher authority. Position 1 is reserved for the owner.",
   roleAdmin: "Administration",
-  roleSaveProposal: "Save proposal",
-  roleSaveAndApprove: "Save and approve",
-  roleSaveOptions: "More save options",
-  roleSubmitForApproval: "Submit for approval",
   rolePublished: "Role saved and published.",
-  roleDeleteProposal: "Propose deletion",
   roleDeleteHint: "{name} stays published until the deletion is approved.",
   rolePublishedHint: "Only published roles can be assigned to members. If you can approve your own role changes, you can publish them when you save.",
   roleSubmitted: "Proposal submitted. Published roles haven’t changed.",
@@ -446,6 +447,12 @@ const en = {
 } as const;
 
 const fr: Record<keyof typeof en, string> = {
+  actionCreate: "Créer",
+  actionSaveChanges: "Enregistrer les modifications",
+  actionDelete: "Supprimer",
+  actionSendForReview: "Envoyer pour révision",
+  actionRequestDeletion: "Demander la suppression",
+  actionMoreOptions: "Plus d’options",
   brand: "RangerWise",
   preferences: "Préférences utilisateur",
   displayLanguage: "Langue d’affichage",
@@ -651,12 +658,7 @@ const fr: Record<keyof typeof en, string> = {
   roleRank: "Position hiérarchique",
   roleRankHint: "Les petits nombres donnent plus d’autorité. La position 1 est réservée au propriétaire.",
   roleAdmin: "Administration",
-  roleSaveProposal: "Enregistrer la proposition",
-  roleSaveAndApprove: "Enregistrer et approuver",
-  roleSaveOptions: "Autres options d’enregistrement",
-  roleSubmitForApproval: "Soumettre pour approbation",
   rolePublished: "Rôle enregistré et publié.",
-  roleDeleteProposal: "Proposer la suppression",
   roleDeleteHint: "Le rôle {name} reste publié jusqu’à l’approbation de sa suppression.",
   rolePublishedHint: "Seuls les rôles publiés peuvent être attribués aux membres. Si vous pouvez approuver vos propres modifications, vous pouvez les publier en les enregistrant.",
   roleSubmitted: "Proposition envoyée. Les rôles publiés n’ont pas changé.",

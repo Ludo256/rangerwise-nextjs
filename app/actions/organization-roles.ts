@@ -14,7 +14,7 @@ export async function proposeOrganizationRole(
   if (typeof organizationId !== "string" || !organizationId ||
       (target !== null && (typeof target?.id !== "string" || !target.id ||
         typeof target.revisionId !== "string" || !target.revisionId)) ||
-      (content === null ? target === null || publish : !content || typeof content !== "object") ||
+      (content === null ? target === null : !content || typeof content !== "object") ||
       typeof publish !== "boolean") {
     return { status: "invalid" };
   }
@@ -27,14 +27,14 @@ export async function proposeOrganizationRole(
           publish: true,
           operations: [{
             kind: "role",
-            operation: target ? "UPDATE" : "CREATE",
+            operation: content === null ? "DELETE" : target ? "UPDATE" : "CREATE",
             ...(target && { entityId: target.id, expectedBaseRevisionId: target.revisionId }),
-            content,
+            ...(content && { content }),
           }],
         }),
       });
       const item = result?.items?.[0];
-      return item?.kind === "role" && item.approvalStatus === "APPROVED" && item.publishedId
+      return item?.kind === "role" && item.approvalStatus === "APPROVED" && (content === null || item.publishedId)
         ? { status: "published" } : { status: "failed" };
     } catch (error) {
       return proposalFailure(error);

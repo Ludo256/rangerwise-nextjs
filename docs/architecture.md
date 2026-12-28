@@ -49,8 +49,12 @@ still remove access by setting a membership to `INACTIVE`; this does not delete
 the user's account. The Roles section reads
 the permission catalog from `GET /v1/permissions` and submits create, edit,
 and delete proposals through the role resource endpoints. Users who can approve
-their own role changes default to saving and publishing atomically through the
-batch endpoint, with a separate option to submit without publishing. Only
+their own role changes get **Create**, **Save changes**, or **Delete**, which
+publish atomically through the batch endpoint, with **Send for review** or
+**Request deletion** in a dropdown to submit without publishing. Users without
+approval rights only see the review option. These buttons use the shared
+`ReviewActionButton` in `app/components/shared/split-button.tsx`, which other
+reviewed resources should reuse. Only
 published roles can be assigned. Reviewing existing drafts, ownership changes,
 and administrative invitation history, resend, and revoke remain out of scope.
 

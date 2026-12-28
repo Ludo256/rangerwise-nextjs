@@ -32,7 +32,7 @@ function PasswordVisibilityToggle({
       className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-emerald-800 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
     >
       <Image
-        src={visible ? "/icons/eye.svg" : "/icons/eye-off.svg"}
+        src={visible ? "/icons/eye-on.svg" : "/icons/eye-off.svg"}
         alt=""
         aria-hidden="true"
         width={24}

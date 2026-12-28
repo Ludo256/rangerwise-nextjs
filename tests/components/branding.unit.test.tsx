@@ -20,11 +20,11 @@ describe("RangerWise branding", () => {
       "image/svg+xml",
     ).documentElement;
     const brandMark = new DOMParser().parseFromString(
-      readFileSync(join(process.cwd(), "public/brand-mark.svg"), "utf8"),
+      readFileSync(join(process.cwd(), "public/illustrations/brand-mark.svg"), "utf8"),
       "image/svg+xml",
     ).documentElement;
     expect(logo).not.toBeNull();
-    expect(logo).toHaveAttribute("src", "/brand-mark.svg");
+    expect(logo).toHaveAttribute("src", "/illustrations/brand-mark.svg");
     expect(logo).toHaveClass("h-10", "w-10");
     const shapes = (element: Element) => Array.from(element.children, (child) => ({
       tag: child.localName,
@@ -58,7 +58,7 @@ describe("RangerWise branding", () => {
     expect(screen.getByRole("heading", { name: mode === "login" ? text.loginTitle : text.signupTitle })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: text.homeIllustrationCaption })).toBeInTheDocument();
     expect(screen.getByText(text.authIllustrationDescription)).toBeInTheDocument();
-    expect(screen.getByTestId("park-operations-illustration")).toHaveAttribute("src", "/illustrations/park-operations.svg");
+    expect(screen.getByTestId("park-operations-illustration")).toHaveAttribute("src", "/illustrations/park-landscape.svg");
     expect(screen.getByTestId("park-operations-illustration")).toHaveAttribute("aria-hidden", "true");
   });
 

@@ -4,7 +4,7 @@ export function Brand({ size = "default" }: { size?: "default" | "large" }) {
   return (
     <span className={`inline-flex items-center text-[#174c39] ${size === "large" ? "gap-3" : "gap-2.5"}`}>
       <Image
-        src="/brand-mark.svg"
+        src="/illustrations/brand-mark.svg"
         alt=""
         aria-hidden="true"
         width={80}

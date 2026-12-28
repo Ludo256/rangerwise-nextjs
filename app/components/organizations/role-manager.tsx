@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { proposeOrganizationRole } from "@/app/actions/organization-roles";
 import { useLocale } from "@/app/components/shared/locale-provider";
 import { Modal } from "@/app/components/shared/modal";
 import { Select } from "@/app/components/shared/select";
+import { ReviewActionButton, reviewActionLabel, submittedPublish } from "@/app/components/shared/split-button";
 import type { PermissionCatalog, PublishedRole, RoleContent } from "@/src/lib/role-management";
 import { permissionLabels, translations } from "@/src/lib/translations";
 
@@ -28,10 +29,10 @@ export function RoleManager({ organizationId, languages, hierarchyIndex, grants,
   const text = translations[locale];
   const labels = permissionLabels[locale];
   const router = useRouter();
-  const saveOptions = useRef<HTMLDetailsElement>(null);
   const [selection, setSelection] = useState<PublishedRole | "new" | null>(null);
   const [draft, setDraft] = useState<RoleContent | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [publishDelete, setPublishDelete] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -79,7 +80,7 @@ export function RoleManager({ organizationId, languages, hierarchyIndex, grants,
         setConfirmDelete(false);
         setSelection(null);
         setDraft(null);
-        setMessage(result.status === "published" ? text.rolePublished : text.roleSubmitted);
+        setMessage(result.status === "published" ? remove ? text.roleDeleted : text.rolePublished : text.roleSubmitted);
         if (result.status === "published") router.refresh();
       } else {
         setError({
@@ -128,9 +129,7 @@ export function RoleManager({ organizationId, languages, hierarchyIndex, grants,
           {!draft ? <p className="mt-2 text-sm text-stone-600">{text.roleSelect}</p> : (
             <form className="mt-4 space-y-5" onSubmit={(event) => {
               event.preventDefault();
-              const submitter = (event.nativeEvent as SubmitEvent).submitter;
-              if (saveOptions.current) saveOptions.current.open = false;
-              submit(false, canPublish && !(submitter instanceof HTMLButtonElement && submitter.value === "draft"));
+              submit(false, submittedPublish(event, canPublish));
             }}>
               <fieldset disabled={!canSave || pending} className="space-y-4">
                 {selected && !canSave && <p className="text-sm text-stone-600">{text.roleReadOnly}</p>}
@@ -183,37 +182,22 @@ export function RoleManager({ organizationId, languages, hierarchyIndex, grants,
               </section>}
               {error && !confirmDelete && <p role="alert" className="text-sm text-red-800">{error}</p>}
               {(canSave || canDelete) && <div className="flex flex-wrap gap-2 border-t border-stone-200 pt-4">
-                {canSave && (canPublish ? (
-                  <div className="inline-flex">
-                    <button type="submit" className={`${primary} rounded-r-none`} disabled={pending}>{text.roleSaveAndApprove}</button>
-                    <details ref={saveOptions} className="relative" onKeyDown={(event) => {
-                      if (event.key === "Escape" && event.currentTarget.open) {
-                        event.currentTarget.open = false;
-                        event.currentTarget.querySelector("summary")?.focus();
-                      }
-                    }}>
-                      <summary aria-label={text.roleSaveOptions} className={`${primary} h-full cursor-pointer list-none rounded-l-none border-l border-emerald-600 [&::-webkit-details-marker]:hidden`}
-                        aria-disabled={pending} onClick={(event) => { if (pending) event.preventDefault(); }}>
-                        <span aria-hidden="true">▾</span>
-                      </summary>
-                      <div className="absolute right-0 z-10 mt-1 w-max max-w-64 rounded-lg border border-stone-200 bg-white p-1 shadow-lg">
-                        <button type="submit" value="draft" disabled={pending} className={`${button} text-left hover:bg-emerald-50`}>{text.roleSubmitForApproval}</button>
-                      </div>
-                    </details>
-                  </div>
-                ) : <button type="submit" className={primary} disabled={pending}>{text.roleSaveProposal}</button>)}
-                {canDelete && <button type="button" className={`${secondary} text-red-800`} disabled={pending}
-                  onClick={() => { setError(""); setConfirmDelete(true); }}>{text.roleDeleteProposal}</button>}
+                {canSave && <ReviewActionButton type="submit" operation={selection === "new" ? "create" : "update"}
+                  canApprove={canPublish} disabled={pending} />}
+                {canDelete && <ReviewActionButton operation="delete" variant="danger" canApprove={canPublish} disabled={pending}
+                  onChoose={(publish) => { setError(""); setPublishDelete(publish); setConfirmDelete(true); }} />}
               </div>}
             </form>
           )}
         </div>
       </div>
       <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} closeDisabled={pending} closeLabel={text.close}
-        title={text.roleDeleteProposal} description={text.roleDeleteHint.replace("{name}", selected ? roleName(selected) : "")}>
+        title={reviewActionLabel(locale, "delete", publishDelete)}
+        description={publishDelete ? text.roleDeleteConfirm : text.roleDeleteHint.replace("{name}", selected ? roleName(selected) : "")}>
         {error && confirmDelete && <p role="alert" className="mb-3 text-sm text-red-800">{error}</p>}
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={pending} className={`${button} bg-red-800 text-white hover:bg-red-900`} onClick={() => submit(true)}>{text.roleDeleteProposal}</button>
+          <button type="button" disabled={pending} className={`${button} bg-red-800 text-white hover:bg-red-900`} onClick={() => submit(true, publishDelete)}>
+            {reviewActionLabel(locale, "delete", publishDelete)}</button>
           <button type="button" disabled={pending} className={secondary} onClick={() => setConfirmDelete(false)}>{text.cancel}</button>
         </div>
       </Modal>

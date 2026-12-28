@@ -12,7 +12,7 @@ import { backendApi } from "@/src/lib/backend-api";
 import { translations } from "@/src/lib/translations";
 import { catalogPath, isTrailSection, type ManagedItem, type TrailSection } from "@/src/lib/trail-management";
 
-type ModuleIconName = "trails" | "access-points" | "roads" | "timeline" | "displays" | "organization";
+type ModuleIconName = "trails" | "access-point" | "road" | "timeline" | "display" | "organizations";
 type Module = {
   id: string;
   name: keyof typeof translations.en;
@@ -23,11 +23,11 @@ type CatalogPage = { items: ManagedItem[]; nextCursor: string | null };
 
 const modules: Module[] = [
   { id: "trails", name: "trails", description: "trailsDescription", icon: "trails" },
-  { id: "access-points", name: "accessPoints", description: "accessPointsDescription", icon: "access-points" },
-  { id: "roads", name: "roads", description: "roadsDescription", icon: "roads" },
+  { id: "access-points", name: "accessPoints", description: "accessPointsDescription", icon: "access-point" },
+  { id: "roads", name: "roads", description: "roadsDescription", icon: "road" },
   { id: "timeline", name: "timeline", description: "timelineDescription", icon: "timeline" },
-  { id: "displays", name: "displays", description: "displaysDescription", icon: "displays" },
-  { id: "organization", name: "organization", description: "organizationDescription", icon: "organization" },
+  { id: "displays", name: "displays", description: "displaysDescription", icon: "display" },
+  { id: "organization", name: "organization", description: "organizationDescription", icon: "organizations" },
 ];
 
 async function loadCatalogPage(organizationId: string, section: TrailSection, after: string | null) {
@@ -58,7 +58,7 @@ async function countCatalog(organizationId: string, section: TrailSection, first
 }
 
 function ModuleIcon({ icon }: { icon: ModuleIconName }) {
-  const mask = `url(/icons/modules/${icon}.svg)`;
+  const mask = `url(/icons/${icon}.svg)`;
   return <span aria-hidden="true" className="module-icon h-6 w-6" style={{ maskImage: mask, WebkitMaskImage: mask }} />;
 }
 
