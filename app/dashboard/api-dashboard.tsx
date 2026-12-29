@@ -1,34 +1,50 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { UserPreferencesMenu } from "@/app/components/auth/user-preferences-menu";
-import { NavRailList } from "@/app/components/dashboard/nav-rail-list";
+import { DashboardSideNav } from "@/app/components/dashboard/dashboard-side-nav";
 import { OrganizationSwitcher } from "@/app/components/organizations/organization-switcher";
 import { OrganizationMembers } from "@/app/components/organizations/organization-members";
 import { OrganizationRoles } from "@/app/components/organizations/organization-roles";
-import { Brand } from "@/app/components/shared/brand";
 import { TrailManager } from "@/app/components/trails/trail-manager";
 import { getCurrentProfile } from "@/src/lib/account";
 import { backendApi } from "@/src/lib/backend-api";
 import { translations } from "@/src/lib/translations";
 import { catalogPath, isTrailSection, type ManagedItem, type TrailSection } from "@/src/lib/trail-management";
 
-type ModuleIconName = "trail" | "access-point" | "road" | "timeline-clock" | "monitor" | "building-2";
+type ModuleIconName = "trail" | "access-point" | "road" | "timeline-clock" | "monitor" | "building-2" | "clipboard-chart-column" | "campground" | "area" | "map";
 type Module = {
   id: string;
   name: keyof typeof translations.en;
   description: keyof typeof translations.en;
   icon: ModuleIconName;
 };
+type ModuleGroup = { label: keyof typeof translations.en; ids: string[] };
 type CatalogPage = { items: ManagedItem[]; nextCursor: string | null };
+type HeaderIconName = "search" | "bell" | "circle-help" | "chevron-right";
 
 const modules: Module[] = [
+  { id: "reports", name: "reports", description: "reportsDescription", icon: "clipboard-chart-column" },
+  { id: "timeline", name: "timeline", description: "timelineDescription", icon: "timeline-clock" },
   { id: "trails", name: "trails", description: "trailsDescription", icon: "trail" },
   { id: "access-points", name: "accessPoints", description: "accessPointsDescription", icon: "access-point" },
   { id: "roads", name: "roads", description: "roadsDescription", icon: "road" },
-  { id: "timeline", name: "timeline", description: "timelineDescription", icon: "timeline-clock" },
+  { id: "campgrounds", name: "campgrounds", description: "campgroundsDescription", icon: "campground" },
+  { id: "areas", name: "areas", description: "areasDescription", icon: "area" },
   { id: "displays", name: "displays", description: "displaysDescription", icon: "monitor" },
+  { id: "map", name: "map", description: "mapDescription", icon: "map" },
   { id: "organization", name: "organization", description: "organizationDescription", icon: "building-2" },
 ];
+
+const moduleGroups: ModuleGroup[] = [
+  { label: "workspace", ids: ["reports", "timeline"] },
+  { label: "park", ids: ["trails", "access-points", "roads", "campgrounds", "areas"] },
+  { label: "communication", ids: ["displays", "map"] },
+];
+
+function HeaderIcon({ icon }: { icon: HeaderIconName }) {
+  const mask = `url(/icons/${icon}.svg)`;
+  const size = icon === "chevron-right" ? "h-4 w-4 text-stone-400" : "h-5 w-5";
+  return <span aria-hidden="true" className={`module-icon shrink-0 ${size}`} style={{ maskImage: mask, WebkitMaskImage: mask }} />;
+}
 
 async function loadCatalogPage(organizationId: string, section: TrailSection, after: string | null) {
   const query = new URLSearchParams({ limit: "100" });
@@ -55,11 +71,6 @@ async function countCatalog(organizationId: string, section: TrailSection, first
     count += page.items.length;
   }
   return count;
-}
-
-function ModuleIcon({ icon }: { icon: ModuleIconName }) {
-  const mask = `url(/icons/${icon}.svg)`;
-  return <span aria-hidden="true" className="module-icon h-6 w-6" style={{ maskImage: mask, WebkitMaskImage: mask }} />;
 }
 
 export async function ApiDashboard({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
@@ -122,30 +133,91 @@ export async function ApiDashboard({ searchParams }: { searchParams: PageProps<"
   ] as const;
   const catalogHref = (organization: string, after?: string) =>
     `/dashboard?${new URLSearchParams({ module: "trails", organization, section, ...(after ? { cursor: after } : {}) })}`;
+  const navigationGroups = moduleGroups.map((group) => ({
+    label: group.label,
+    items: group.ids.map((id) => {
+      const item = modules.find((module) => module.id === id);
+      if (!item) throw new Error(`Unknown dashboard module: ${id}`);
+      return { id: item.id, label: item.name, icon: item.icon, href: moduleHref(item.id) };
+    }),
+  }));
+  const organizationHref = moduleHref("organization");
+  const breadcrumbGroup = moduleGroups.find((group) => group.ids.includes(selectedModule.id));
+  const trailCrumbSection = selectedModule.id === "trails" ? trailSections.find(([id]) => id === section) : undefined;
+  const breadcrumbItems: { label: string; href?: string }[] = [];
+  if (breadcrumbGroup) {
+    breadcrumbItems.push({
+      label: text[breadcrumbGroup.label],
+      ...(selectedModule.id !== breadcrumbGroup.ids[0] ? { href: moduleHref(breadcrumbGroup.ids[0]) } : {}),
+    });
+    if (trailCrumbSection && trailCrumbSection[0] !== "trails") {
+      breadcrumbItems.push({ label: text.trails, href: moduleHref("trails") });
+      breadcrumbItems.push({ label: trailCrumbSection[1] });
+    } else {
+      breadcrumbItems.push({ label: text[selectedModule.name] });
+    }
+  } else {
+    breadcrumbItems.push({
+      label: text.organization,
+      ...(organizationSection === "roles" ? { href: organizationHref } : {}),
+    });
+    breadcrumbItems.push({ label: organizationSection === "roles" ? text.rolesHeading : text.memberHeading });
+  }
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col bg-stone-50 text-stone-900">
-      <header className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-stone-200 bg-white px-5 py-4 shadow-sm shadow-emerald-950/5 sm:px-8">
-        <Brand />
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          {selected && <OrganizationSwitcher organizations={organizations} selected={selected} label={text.park} switchLabel={text.switchPark} hrefForOrganization={switchHref} />}
-          {profile && <UserPreferencesMenu userName={profile.displayName} />}
-        </div>
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-        <nav aria-label={text.workspaceModules} className="max-h-[35dvh] shrink-0 overflow-y-auto border-b border-stone-200 bg-white sm:max-h-none sm:w-28 sm:border-r sm:border-b-0">
-          <NavRailList>
-            {modules.map((item) => (
-              <li key={item.id} className="min-w-0">
-                <Link href={moduleHref(item.id)} aria-current={item.id === selectedModule.id ? "page" : undefined}
-                  className="nav-rail-link group flex min-h-18 flex-col items-center gap-1 rounded-xl px-1 py-1 text-center text-[11px] leading-tight font-medium text-stone-600 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:min-h-20 sm:text-xs">
-                  <span className={`nav-rail-pill flex h-8 w-14 items-center justify-center rounded-full transition ${item.id === selectedModule.id ? "bg-emerald-100 text-emerald-900" : "text-stone-600 group-hover:bg-emerald-100"}`}><ModuleIcon icon={item.icon} /></span>
-                  <span className={item.id === selectedModule.id ? "font-semibold text-emerald-900" : ""}>{text[item.name]}</span>
-                </Link>
-              </li>
-            ))}
-          </NavRailList>
-        </nav>
+    <div className="flex h-dvh min-h-0 flex-col bg-stone-50 text-stone-900 sm:flex-row">
+      <DashboardSideNav
+        groups={navigationGroups}
+        activeModuleId={selectedModule.id}
+        organizationHref={organizationHref}
+        parkSwitcher={selected && (
+          <OrganizationSwitcher
+            organizations={organizations}
+            selected={selected}
+            label={text.park}
+            switchLabel={text.switchPark}
+            hrefForOrganization={switchHref}
+            variant="sidebar"
+          />
+        )}
+        userName={profile?.displayName}
+      />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="relative z-20 flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 sm:px-8">
+          <nav aria-label={text.breadcrumb} className="min-w-0 overflow-hidden">
+            <ol className="flex items-center gap-2 text-sm">
+              {breadcrumbItems.map((item, index) => (
+                <li key={`${item.label}-${index}`} className="flex min-w-0 items-center gap-2">
+                  {index > 0 && <HeaderIcon icon="chevron-right" />}
+                  {item.href ? (
+                    <Link href={item.href} className="truncate text-stone-500 hover:text-emerald-800">{item.label}</Link>
+                  ) : (
+                    <span aria-current={index === breadcrumbItems.length - 1 ? "page" : undefined} className={`truncate ${index === breadcrumbItems.length - 1 ? "font-semibold text-stone-900" : "text-stone-500"}`}>{item.label}</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <label className="flex h-9 w-32 items-center gap-2 rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-stone-500 sm:w-44 sm:px-3">
+              <HeaderIcon icon="search" />
+              <input
+                type="search"
+                aria-label={text.searchPark}
+                placeholder={text.searchPark}
+                readOnly
+                title={text.comingSoon}
+                className="min-w-0 flex-1 bg-transparent text-xs text-stone-700 outline-none placeholder:text-stone-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:text-sm"
+              />
+            </label>
+            <button type="button" disabled title={text.comingSoon} aria-label={`${text.notifications}: ${text.comingSoon}`} className="flex h-9 w-9 items-center justify-center rounded-lg text-stone-600">
+              <HeaderIcon icon="bell" />
+            </button>
+            <button type="button" disabled title={text.comingSoon} aria-label={`${text.aboutRangerWise}: ${text.comingSoon}`} className="flex h-9 w-9 items-center justify-center rounded-lg text-stone-600">
+              <HeaderIcon icon="circle-help" />
+            </button>
+          </div>
+        </header>
         <main tabIndex={0} className="mx-auto min-h-0 w-full max-w-6xl min-w-0 flex-1 overflow-y-auto px-5 py-8 sm:px-10 sm:py-12">
           <section aria-labelledby="module-heading">
             <h1 id="module-heading" className="text-2xl font-semibold tracking-tight">{text[selectedModule.name]}</h1>

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ApiDashboard } from "@/app/dashboard/api-dashboard";
 import { OrganizationMembers } from "@/app/components/organizations/organization-members";
@@ -55,18 +55,34 @@ beforeEach(() => {
 });
 
 describe("API dashboard", () => {
-  test("keeps the fixed header and module navigation outside the scrollable content", async () => {
+  test("keeps the utility header and collapsible module navigation outside the scrollable content", async () => {
     render(await dashboard());
+    const root = screen.getByRole("banner").parentElement?.parentElement;
     const header = screen.getByRole("banner");
     const rail = screen.getByRole("navigation", { name: "Workspace modules" });
     const main = screen.getByRole("main");
 
-    expect(header.parentElement).toHaveClass("h-dvh");
-    expect(rail).toHaveClass("shrink-0", "overflow-y-auto");
+    expect(root).toHaveClass("h-dvh");
     expect(main).toHaveClass("min-h-0", "overflow-y-auto");
     expect(main).toHaveAttribute("tabindex", "0");
     expect(main).not.toContainElement(header);
     expect(main).not.toContainElement(rail);
+
+    const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(breadcrumb).getByText("Park")).toBeInTheDocument();
+    expect(within(breadcrumb).getByText("Trails")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("searchbox", { name: "Search park" })).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Notifications: Coming soon" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "About RangerWise: Coming soon" })).toBeDisabled();
+    expect(header.querySelectorAll(".module-icon.h-4.w-4")).toHaveLength(1);
+    expect(header.querySelectorAll(".module-icon.h-5.w-5")).toHaveLength(3);
+
+    const collapse = screen.getByRole("button", { name: "Collapse navigation" });
+    expect(collapse).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(collapse);
+    expect(screen.getByRole("button", { name: "Expand navigation" })).toHaveAttribute("aria-expanded", "false");
+    expect(rail.parentElement).toHaveAttribute("data-collapsed", "true");
+    expect(within(rail).getByRole("link", { name: "Reports" })).toHaveAttribute("title", "Reports");
   });
 
   test("loads organizations and trails from the external API", async () => {
@@ -78,12 +94,41 @@ describe("API dashboard", () => {
     expect(screen.getByText("Pine Park")).toBeInTheDocument();
   });
 
+  test("keeps park switching inside the sidebar and preserves the current module", async () => {
+    const otherOrganization = { organizationId: "other-id", slug: "maple-park", name: { en: "Maple Park" }, languages: ["en"] };
+    mocks.backendApi.mockImplementation(async (path: string) => {
+      if (path === "/me") return { ...profile, organizations: [...profile.organizations, otherOrganization] };
+      if (path === "/organizations/park-id/trails?limit=100") return { items: [], nextCursor: null };
+      if (path === "/organizations/park-id/trail-statuses?limit=100") return { items: [], nextCursor: null };
+      throw new Error(`Unexpected API path: ${path}`);
+    });
+    render(await dashboard());
+
+    const sidebar = screen.getByRole("complementary");
+    const parkOptions = within(sidebar).getByRole("navigation", { name: "Switch park" });
+    expect(within(parkOptions).getByRole("link", { name: "Maple Park" })).toHaveAttribute(
+      "href",
+      "/dashboard?module=trails&organization=other-id&switchOrganization=1&section=trails",
+    );
+  });
+
   test("retains all module links and displays unsupported modules as shells", async () => {
     render(await dashboard({ module: "displays" }));
     const rail = within(screen.getByRole("navigation", { name: "Workspace modules" }));
 
     expect(rail.getByRole("link", { name: "Trails" })).toHaveAttribute("href", "/dashboard?module=trails&organization=park-id");
     expect(rail.getByRole("link", { name: "Displays" })).toHaveAttribute("aria-current", "page");
+    expect(rail.getByRole("link", { name: "Reports" })).toHaveAttribute("href", "/dashboard?module=reports&organization=park-id");
+    expect(rail.getByRole("link", { name: "Campgrounds" })).toHaveAttribute("href", "/dashboard?module=campgrounds&organization=park-id");
+    expect(rail.getByRole("link", { name: "Areas" })).toHaveAttribute("href", "/dashboard?module=areas&organization=park-id");
+    expect(rail.getByRole("link", { name: "Map" })).toHaveAttribute("href", "/dashboard?module=map&organization=park-id");
+    expect(screen.getByRole("link", { name: "Organization" })).toHaveAttribute("href", "/dashboard?module=organization&organization=park-id");
+    expect(rail.getByRole("heading", { name: "Workspace" })).toBeInTheDocument();
+    expect(rail.getByRole("heading", { name: "Park" })).toBeInTheDocument();
+    expect(rail.getByRole("heading", { name: "Communication" })).toBeInTheDocument();
+    expect(within(rail.getByRole("region", { name: "Workspace" })).getAllByRole("link").map((link) => link.textContent?.trim())).toEqual(["Reports", "Timeline"]);
+    expect(within(rail.getByRole("region", { name: "Park" })).getAllByRole("link").map((link) => link.textContent?.trim())).toEqual(["Trails", "Access points", "Roads", "Campgrounds", "Areas"]);
+    expect(within(rail.getByRole("region", { name: "Communication" })).getAllByRole("link").map((link) => link.textContent?.trim())).toEqual(["Displays", "Map"]);
     expect(within(screen.getByRole("main")).getByText("Coming soon")).toBeInTheDocument();
     expect(mocks.backendApi).toHaveBeenCalledTimes(1);
   });

@@ -43,9 +43,13 @@ with the capital `R` and `W` preserved in both English and French.
   wordmark size. Authentication pages use the larger 56 × 56 badge and
   proportionally larger wordmark. Allow breathing room around the badge; do not crop, stretch,
   rotate, add effects to, or rearrange its elements.
-- Use the approved lockup on light backgrounds with adequate contrast. No
-  reversed, monochrome, or smaller-size variant has been approved; do not
-  invent one. If one is needed, seek a design decision and verify legibility.
+- Use the approved lockup on light backgrounds with adequate contrast. The
+  reversed [`brand-mark-light.svg`](../public/illustrations/brand-mark-light.svg)
+  variant is approved for the dark Forest dashboard sidebar only: it uses the
+  same shield geometry with a soft-paper shield, Forest landscape, and Ranger
+  green route. Pair it with a white RangerWise wordmark and verify legibility
+  at the rendered size. Do not invent other reversed, monochrome, or smaller
+  variants.
 - Do not replace the sage route or sun with yellow or substitute a different
   logo concept. Yellow may still be used when required for semantic warning
   states; distinguish warnings with text or icons, not color alone.
@@ -93,6 +97,14 @@ components, and do not rely on color alone to convey meaning.
 - Keep the dashboard header and module navigation visible while its content
   scrolls. Allow the module navigation to scroll independently when it does not
   fit, including on short or narrow screens.
+- Keep the dashboard breadcrumb on the left of the utility header and search,
+  notification, and about affordances on the right. Until those controls work,
+  make their unavailable state clear rather than implying an action succeeded.
+- The dashboard's Forest sidebar groups links under Workspace, Park, and
+  Communication. Place the park selector under the brand and keep Organization
+  and user controls at the bottom. The sidebar can collapse to an icon rail on
+  wider screens; keep labels available to assistive technology and provide
+  visible focus and a clear expanded/collapsed control.
 - Favor light backgrounds, subtle stone borders, rounded cards, and restrained
   shadows. Buttons and inputs should remain visually distinct and consistent
   with neighboring components. Do not rely on decorative imagery to explain
