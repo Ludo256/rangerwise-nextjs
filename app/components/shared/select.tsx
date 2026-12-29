@@ -75,7 +75,7 @@ export function Select({
                 <SelectPrimitive.Item key={option.value} value={`option:${option.value}`} className="relative flex cursor-default select-none items-center rounded-lg py-2 pl-3 pr-9 outline-none data-[highlighted]:bg-emerald-50 data-[highlighted]:text-emerald-900">
                   <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
                   <SelectPrimitive.ItemIndicator className="absolute right-3">
-                    <Image src="/icons/status.svg" alt="" aria-hidden="true" width={20} height={20} className="h-4 w-4" />
+                    <Image src="/icons/circle-check.svg" alt="" aria-hidden="true" width={20} height={20} className="h-4 w-4" />
                   </SelectPrimitive.ItemIndicator>
                 </SelectPrimitive.Item>
               ))}

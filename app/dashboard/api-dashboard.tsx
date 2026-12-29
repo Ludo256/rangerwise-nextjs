@@ -12,7 +12,7 @@ import { backendApi } from "@/src/lib/backend-api";
 import { translations } from "@/src/lib/translations";
 import { catalogPath, isTrailSection, type ManagedItem, type TrailSection } from "@/src/lib/trail-management";
 
-type ModuleIconName = "trails" | "access-point" | "road" | "timeline" | "display" | "organizations";
+type ModuleIconName = "trail" | "access-point" | "road" | "timeline-clock" | "monitor" | "building-2";
 type Module = {
   id: string;
   name: keyof typeof translations.en;
@@ -22,12 +22,12 @@ type Module = {
 type CatalogPage = { items: ManagedItem[]; nextCursor: string | null };
 
 const modules: Module[] = [
-  { id: "trails", name: "trails", description: "trailsDescription", icon: "trails" },
+  { id: "trails", name: "trails", description: "trailsDescription", icon: "trail" },
   { id: "access-points", name: "accessPoints", description: "accessPointsDescription", icon: "access-point" },
   { id: "roads", name: "roads", description: "roadsDescription", icon: "road" },
-  { id: "timeline", name: "timeline", description: "timelineDescription", icon: "timeline" },
-  { id: "displays", name: "displays", description: "displaysDescription", icon: "display" },
-  { id: "organization", name: "organization", description: "organizationDescription", icon: "organizations" },
+  { id: "timeline", name: "timeline", description: "timelineDescription", icon: "timeline-clock" },
+  { id: "displays", name: "displays", description: "displaysDescription", icon: "monitor" },
+  { id: "organization", name: "organization", description: "organizationDescription", icon: "building-2" },
 ];
 
 async function loadCatalogPage(organizationId: string, section: TrailSection, after: string | null) {
